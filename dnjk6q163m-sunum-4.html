@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. LLM ile konuşmak — ÖYG213</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/deck.css?v=469e5187">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section class="t">
+  <p class="kicker">ÖYG213 · BÜYÜK DİL MODELLERİ · 4. BÖLÜM</p>
+  <h1>LLM ile konuşmak</h1>
+  <p>Neyi iyi yapar, neyi yapamaz, ondan nasıl iş istenir?</p>
+  <ul class="plan"><li>Güçlü ve zayıf yönler</li><li>Multimodal modeller</li><li>Prompt</li><li>Düşünen modeller</li></ul>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+<section class="t">
+  <div class="no">11</div>
+  <h1>Güçlü ve zayıf yönler</h1>
+  <p>Dâhi bir stajyer: bazı işlerde sizden iyi, bazılarında ilkokul öğrencisinden kötü.</p>
+</section>
+
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>Araçsız bir LLM hangisinde en çok yanılır?</h2>
+  <div class="quiz g2" data-a="3">
+    <button>20 sayfalık raporu özetlemek</button>
+    <button>Bir e-postayı Almancaya çevirmek</button>
+    <button>15 basamaklı iki sayıyı çarpmak</button>
+    <button>Python'da sıralama fonksiyonu yazmak</button>
+  </div>
+  <div class="exp">Bir hesap makinesinin 1970'te yaptığı iş, milyarlarca parametreli modelin en zayıf noktası. Nedenine birazdan geleceğiz.</div>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Tırtıklı sınır <span class="en">(jagged frontier)</span></h2>
+  <div class="cols mid">
+    <div>
+      <p>Yeteneklerin sınırı düz bir çizgi değil; <em>girintili çıkıntılı</em>.</p>
+      <p class="s">Zor görünen iş (şiir yazmak, sınav geçmek) kolay; kolay görünen iş (harf saymak) zor olabilir. Sınırın nereden geçtiğini ancak deneyerek öğrenirsiniz.</p>
+    </div>
+    <div class="card hl">
+      <h3>758 danışmanla deney</h3>
+      <p class="s">Modelin iyi yaptığı işlerde (sınırın <b>içinde</b>) yapay zekâ kullananlar %40 daha kaliteli iş çıkardı ve %25 daha hızlı bitirdi.</p>
+      <p class="s">Modelin iyi yapamadığı bir işte (sınırın <b>dışında</b>) ise yapay zekâ kullananların doğru cevabı bulma olasılığı 19 puan <b>düştü</b>.</p>
+    </div>
+  </div>
+  <p class="src">Dell'Acqua, Mollick ve ark., <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4573321">“Navigating the Jagged Technological Frontier”</a>, Harvard Business School, 2023.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Neyin kolay, neyin zor olduğu sezgiyle bilinmez</h2>
+  <figure><img style="max-height:440px" src="assets/img/xkcd/1425.png" alt="xkcd karikatürü. Uygulama fotoğrafın millî parkta çekilip çekilmediğine baksın: kolay, birkaç saat. Fotoğrafta kuş olup olmadığına baksın: bir araştırma ekibi ve beş yıl lazım."></figure>
+  <p class="s c">2014: “Fotoğrafta kuş var mı?” = beş yıl ve bir araştırma ekibi. Bugün her telefon yapıyor.</p>
+  <p class="src">Randall Munroe, <a href="https://xkcd.com/1425/">xkcd 1425: Tasks</a></p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Kuş bakışı karne</h2>
+  <div class="tscroll"><table>
+    <tr><th>İş</th><th>Not</th><th>Kısa gerekçe</th></tr>
+    <tr><td>Metin özetleme</td><td><span class="tag good">GÜÇLÜ</span></td><td>Metin önünde; uydurmasına gerek yok</td></tr>
+    <tr><td>Dil çevirisi</td><td><span class="tag good">GÜÇLÜ</span></td><td>Transformer zaten çeviri için icat edildi</td></tr>
+    <tr><td>Kod yazma</td><td><span class="tag good">GÜÇLÜ</span></td><td>Çok eğitim verisi var; sonuç test edilebilir</td></tr>
+    <tr><td>Matematik (araçsız)</td><td><span class="tag bad">KIRILGAN</span></td><td>Sayıyı hesaplamaz, tahmin eder</td></tr>
+    <tr><td>Yeni, özgün fikir</td><td><span class="tag acc">TARTIŞMALI</span></td><td>Harmanlamada iyi; çeşitlilikte zayıf</td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Özetleme</h2>
+  <div class="cols">
+    <div class="card good"><h3>Neden güçlü?</h3><ul class="s"><li>Özetlenecek metin modelin önünde; bilgiyi hafızasından çekmesi gerekmiyor</li><li>Dili yeniden ifade etmek modelin ana becerisi</li><li>Toplantı notu, makale, uzun e-posta zinciri saniyeler içinde özetlenir</li></ul></div>
+    <div class="card bad"><h3>Nerede dikkat?</h3><ul class="s"><li>Sizin için önemli olan ayrıntıyı önemsiz sayabilir</li><li>Çok uzun belgede ortayı atlayabilir</li><li>Kaynakta olmayan bir “sonuç” ekleyebilir</li></ul></div>
+  </div>
+  <div class="prompt" data-l="DAHA İYİ ÖZET" style="margin-top:18px">Bu sözleşmeyi <b>kiracı gözüyle</b> özetle. Özellikle para cezası, fesih ve
+depozito maddelerine bak. Her madde için belgedeki <b>madde numarasını</b> yaz.</div>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Dil çevirisi</h2>
+  <div class="cols">
+    <div class="card good"><h3>Neden güçlü?</h3><ul class="s"><li>Yaygın diller arasında profesyonel çevirmene yakın</li><li>Bağlamı ve üslubu taşıyabiliyor: “resmî yaz”, “gençlere hitap et”</li><li>Çevirirken açıklama da yapabiliyor</li></ul></div>
+    <div class="card bad"><h3>Nerede dikkat?</h3><ul class="s"><li>Deyimler ve kelime oyunları</li><li>İnternette az metni bulunan diller</li><li>Hukuk ve tıp metinleri: tek bir kelime anlamı değiştirebilir</li></ul></div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Deneyin: “Armut piş, ağzıma düş” deyimini İngilizceye çevirtin. Kelime kelime mi çevirdi, karşılığını mı buldu?</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Kod yazma</h2>
+  <div class="cols">
+    <div class="card good"><h3>Neden çok güçlü?</h3><ul class="s"><li>GitHub ve Stack Overflow çok büyük ve düzgün bir eğitim verisi sağlıyor</li><li>Kod katı kurallıdır; doğal dilden daha öngörülebilir</li><li>Sonuç çalıştırılıp <b>doğrulanabilir</b></li></ul></div>
+    <div class="card bad"><h3>Nerede dikkat?</h3><ul class="s"><li>Çok büyük projelerde bütünü kaçırır</li><li>Yeni çıkmış kütüphaneyi bilmez; eski sürümün kodunu yazar</li><li>Çalışan ama güvensiz kod üretebilir</li></ul></div>
+  </div>
+  <p class="s" style="margin-top:.8em">Bu dersin geri kalanı modele kod yazdırmakla ilgili. Stack Overflow'un 2024 anketinde geliştiricilerin %76'sı yapay zekâ araçlarını kullandığını ya da kullanmayı planladığını söyledi.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Matematik: küçük sayılar ezber, büyük sayılar tahmin</h2>
+  <div class="cols w64 mid">
+    <div>
+      <p><code>7 × 8</code> internette milyonlarca kez yazıyor; model cevabı ezbere biliyor.</p>
+      <p><code>4.817.263 × 9.150.448</code> büyük olasılıkla hiçbir yerde yazmıyor; model sonucu tahmin ediyor.</p>
+      <p class="s">Sağda: o3-mini modelinin çarpma başarısı. Satır ve sütun, sayıların basamak sayısı (1–20). Yeşil doğru, kırmızı yanlış.</p>
+      <p class="s"><b>13 basamaklı iki sayıdan sonra cevapların çoğu yanlış.</b></p>
+    </div>
+    <figure><img style="max-height:360px" src="assets/img/deng-o3mini-carpma.jpg" alt="İki ısı haritası: o3-mini ve o1-mini modellerinin basamak sayısına göre çarpma doğruluğu; küçük sayılarda yeşil, büyük sayılarda kırmızı"><figcaption>Yuntian Deng, Şubat 2025 · üstte o3-mini, altta o1-mini</figcaption></figure>
+  </div>
+  <p class="src"><a href="https://x.com/yuntiandeng/status/1889704768135905332">x.com/yuntiandeng/status/1889704768135905332</a></p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Çarpma neden bu kadar zor?</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Token</h3><p class="s">Sayı basamak basamak değil, rastgele üçlü parçalar hâlinde görünür.</p></div>
+    <div class="card"><h3>Karalama yok</h3><p class="s">Siz elde tutarsınız, alt alta yazarsınız. Model sonucu soldan sağa, tek geçişte yazmak zorunda.</p></div>
+    <div class="card"><h3>Tek hata yeter</h3><p class="s">Şiirde bir kelime yanlışsa şiir yine şiirdir. Çarpmada bir basamak yanlışsa sonuç yanlıştır.</p></div>
+  </div>
+  <p class="xl" style="margin-top:.6em">Çözüm: modele hesap yaptırmayın, <em>kod yazdırın</em>.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <span class="qmark">KLASİK</span>
+  <h2>Hangisi daha büyük: 9.11 mi, 9.9 mu?</h2>
+  <div class="quiz g2" data-a="2">
+    <button>9.11</button>
+    <button>9.9</button>
+  </div>
+  <div class="exp">9.9 büyüktür. 2024'te pek çok model “9.11” diyordu: eğitim verisinde 9.11, çoğunlukla 9.9'dan <b>sonra</b> gelen bir sürüm numarası ya da tarih olarak geçiyor. Model matematik sorusunu yazılım sürümü sorusu gibi tamamladı.</div>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Yeni, özgün fikir üretebilir mi?</h2>
+  <div class="cols">
+    <div class="card good"><h3>Lehine</h3><ul class="s"><li>Uzak alanları birleştirmede çok hızlı</li><li>Bir çalışmada LLM'in araştırma fikirleri, uzmanlarınkinden <b>daha yenilikçi</b> bulundu (ama daha az uygulanabilir)</li><li>Ocak 2026: bir Erdős problemi yapay zekâ desteğiyle çözüldü</li></ul></div>
+    <div class="card bad"><h3>Aleyhine</h3><ul class="s"><li>Ürettiği şey, eğitim verisindeki kalıpların harmanıdır</li><li>Herkes aynı modele sorunca fikirler <b>birbirine benziyor</b></li><li>İlk önerileri klişedir: en olası token, en bilinen fikirdir</li></ul></div>
+  </div>
+  <p class="src">Si ve ark., <a href="https://arxiv.org/abs/2409.04109">“Can LLMs Generate Novel Research Ideas?” (2024)</a> · <a href="https://www.science.org/doi/10.1126/sciadv.adn5290">Doshi &amp; Hauser, Science Advances (2024)</a> · Erdős 728: <a href="https://mathstodon.xyz/@tao/115855840223258103">Terence Tao'nun notu</a>.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Klişeden kaçırmanın yolu</h2>
+  <div class="cols">
+    <div class="prompt" data-l="KLİŞE GETİRİR">Bir mobil uygulama fikri ver.</div>
+    <div class="prompt" data-l="DAHA İYİ">Eskişehir'de öğrenci olan biri için 20 mobil uygulama
+fikri yaz. <b>İlk aklına gelen 10 tanesini at</b>, kalanları
+göster. Her biri için: kimin hangi derdini çözüyor?
+Yapılacaklar listesi ve yemek siparişi uygulaması olmasın.</div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Çok fikir isteyin, kısıt koyun, ilk akla gelenleri eletin. Seçmek ve beğenmek sizin işiniz.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Az bilinen diğer zaaflar</h2>
+  <div class="cols c4">
+    <div class="card"><h3>Sayma</h3><p class="s">Harf, kelime, madde sayısı</p></div>
+    <div class="card"><h3>Öz farkındalık</h3><p class="s">Neyi bilmediğini bilmez</p></div>
+    <div class="card"><h3>Tutarlılık</h3><p class="s">Aynı soruya farklı günde farklı cevap</p></div>
+    <div class="card hl"><h3>Dalkavukluk</h3><p class="s">Size hak verme eğilimi; itiraz edince doğru cevaptan döner</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Deneyin: doğru bir cevaptan sonra “Emin misin? Bence yanlış” yazın.</p>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>Akılda tutulacak resim: zeki ama deneyimsiz stajyer</h2>
+  <div class="cols mid">
+    <figure><img src="assets/img/cs224g-l5-10.png" alt="Slayt: Models as Smart, Overeager, Inexperienced Interns. Muazzam bilgi; ne olursa olsun cevap verme dürtüsü; deneyimsiz; aşırı harfiyen; tembel olabilir; soranın üslubunu taklit eder"><figcaption><a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 5. ders</a></figcaption></figure>
+    <div>
+      <ul class="s">
+        <li>Muazzam bilgi</li>
+        <li>Ne olursa olsun cevap verme dürtüsü</li>
+        <li>Deneyimsiz; sizi ve projenizi tanımıyor</li>
+        <li>Söyleneni harfiyen yapıyor</li>
+        <li>Kestirmeden gitmeyi seviyor</li>
+      </ul>
+      <p>İyi yönetici: işi açık tarif eder, belgeyi verir, çıkanı kontrol eder.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">11 · GÜÇLÜ VE ZAYIF YÖNLER</p>
+  <h2>İkinci resim: tembel dâhi</h2>
+  <p class="s">Çok zeki, ama işi en az çabayla bitirmek istiyor. Denetlenmezse işi yarım yamalak bırakır.</p>
+  <div class="tscroll"><table>
+    <tr><th>Ne yapar?</th><th>Siz ne yaparsınız?</th></tr>
+    <tr><td>Kestirmeden gider</td><td>Ne istediğinizi ayrıntılı yazın</td></tr>
+    <tr><td>Doğrulamaz</td><td>Önce testi yazdırın, sonra kodu</td></tr>
+    <tr><td>Niyetinizi varsayar</td><td>Beklentiyi açıkça söyleyin</td></tr>
+    <tr><td>Uç durumları atlar</td><td>Sorun: “Boş liste gelirse ne olur?”</td></tr>
+    <tr><td>“İdare eder” iş çıkarır</td><td>Kalite ölçütünü siz koyun</td></tr>
+  </table></div>
+  <p class="src">Benzetme: John Guerra, <a href="https://johnguerra.co/lectures/aiCoding_spring2026/02_LLMs_fundamentals/">Northeastern CS 7180, 2. hafta</a> (“lazy genius”).</p>
+</section>
+
+<section class="t">
+  <div class="no">12</div>
+  <h1>Multimodal <span class="en">(çok modlu)</span> modeller</h1>
+  <p>Yalnızca okuyan değil; gören, duyan modeller.</p>
+</section>
+
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <span class="qmark">SORU</span>
+  <h2>Bir dil modeli fotoğrafı nasıl “görür”?</h2>
+  <div class="quiz" data-a="2">
+    <button>Önce başka bir program resmi metinle anlatır, model o metni okur</button>
+    <button>Resim de küçük karelere bölünüp tokena çevrilir</button>
+    <button>Modelin içinde ayrı bir göz programı vardır</button>
+  </div>
+  <div class="exp">Token yalnızca metin parçası olmak zorunda değil. Resim parçası da ses parçası da token olabilir; model hepsini aynı dizide işler.</div>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>Görüntüden tokena</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Böl</b>Resmi küçük karelere ayır (ör. 16 × 16 piksel)</div>
+    <div><span class="n">2</span><b>Kodla</b>Her kareyi bir sayı listesine çevir</div>
+    <div><span class="n">3</span><b>Diz</b>Kareleri metin tokenlarıyla aynı sıraya koy</div>
+    <div><span class="n">4</span><b>İşle</b>Aynı Transformer, aynı dikkat mekanizması</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Model için “bu resimde ne var?” sorusu, resim tokenlarından sonra gelen metni tahmin etmektir.</p>
+  <p class="s">Ses için de aynısı: ses dalgası kısa dilimlere bölünür, her dilim bir token olur.</p>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>İsimler</h2>
+  <div class="cols c3">
+    <div class="card"><h3>LLM</h3><p class="s">Large Language Model<br>Yalnızca metin</p></div>
+    <div class="card"><h3>VLM</h3><p class="s">Vision Language Model<br>Metin + görüntü girişi</p></div>
+    <div class="card hl"><h3>Multimodal (LMM)</h3><p class="s">Metin, görüntü, ses ve video okur; giderek bunları üretebiliyor da</p></div>
+  </div>
+  <p class="s" style="margin-top:1em">2026'da amiral gemisi modellerin hepsi multimodal. Günlük dilde hepsine yine “LLM” deniyor.</p>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>Bu dersin konu listesi böyle okundu</h2>
+  <div class="cols mid">
+    <div>
+      <p>Bu ünitenin başlıkları dört el yazısı kâğıda not edilmişti. Kâğıtların fotoğrafı modele verildi.</p>
+      <ul>
+        <li>El yazısını okudu</li>
+        <li>Başlıkları ve alt maddeleri ayırdı</li>
+        <li>Mantıklı bir sıraya dizdi</li>
+      </ul>
+    </div>
+    <div class="card hl"><h3>Günlük kullanımlar</h3><ul class="s"><li>Tahtanın fotoğrafını çek → düzenli not</li><li>Hata ekranının görüntüsünü at → çözüm</li><li>Fatura, fiş, tablo → Excel</li><li>Kâğıda çizilmiş arayüz → HTML</li></ul></div>
+  </div>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>Yazılımcı için en değerli alışkanlık: gösterin</h2>
+  <div class="chat" data-title="Ekran görüntüsüyle hata ayıklama">
+    <p class="u">[ekran görüntüsü: sayfada üst üste binmiş iki buton]<br>Mobilde butonlar üst üste biniyor. CSS'im ekte. Nedeni ne?</p>
+    <p class="a">Görüntüde iki butonun aynı satıra sığmadığı görülüyor. <code>.actions</code> için <code>flex-wrap: wrap</code> tanımlı değil…</p>
+  </div>
+  <p class="lead" style="margin-top:.8em">Görsel bir sorunu kelimelerle tarif etmeye uğraşmayın. Gösterin.</p>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>Görmenin sınırları</h2>
+  <div class="cols">
+    <div class="card bad"><h3>Zorlandıkları</h3><ul class="s"><li>Nesne saymak (“kaç sandalye var?”)</li><li>Uzamsal ilişki (“soldaki mi önde?”)</li><li>Analog saat okumak</li><li>Çok küçük ya da çok kalabalık yazı</li></ul></div>
+    <div class="card"><h3>“VLM'ler kör mü?”</h3><p class="s">2024'te yapılan bir çalışma modellere çocukların yaptığı testleri sordu: iki çember kesişiyor mu, kaç çizgi var? En iyi modeller ortalama %58'de kaldı.</p><p class="s">Modeller hızla gelişiyor; ama ekran görüntüsündeki rakamı yanlış okuyabileceğini aklınızda tutun.</p></div>
+  </div>
+  <p class="src">Rahmanzadehgervi ve ark., “Vision Language Models Are Blind” (2024), <a href="https://vlmsareblind.github.io/">vlmsareblind.github.io</a></p>
+</section>
+
+<section><p class="kicker">12 · MULTİMODAL MODELLER</p>
+  <h2>Çıkış tarafı: üreten modeller</h2>
+  <div class="tscroll"><table>
+    <tr><th>Tür</th><th>Örnekler (2026)</th><th>Not</th></tr>
+    <tr><td>Görüntü</td><td>Nano Banana, GPT görsel üretimi, Midjourney</td><td>Yazıyı artık doğru yazabiliyorlar</td></tr>
+    <tr><td>Video</td><td>Veo, Sora, Kling</td><td>Sesli, kısa klipler</td></tr>
+    <tr><td>Ses</td><td>Gerçek zamanlı sesli sohbet, ElevenLabs</td><td>Araya girebildiğiniz doğal konuşma</td></tr>
+    <tr><td>Müzik</td><td>Suno, Udio</td><td>Sözlü, tam şarkı</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Bu ünitenin konusu değil; ama aynı fikir geçerli: her şey tokena çevrilir, sıradaki token tahmin edilir.</p>
+</section>
+
+<section class="t">
+  <div class="no">13</div>
+  <h1>Prompt</h1>
+  <p>Modele verdiğiniz girdi. Onu yönlendirmenin tek yolu.</p>
+</section>
+
+
+<section><p class="kicker">13 · PROMPT</p>
+  <figure><img style="max-height:540px" src="assets/img/comic/cs-spec.jpg" alt="Dört karelik çizgi roman. Bir gün programcıya gerek kalmayacak, sadece şartname yazacağız. — Bir programı üretecek kadar kapsamlı ve kesin şartnameye ne denir biliyor musun? — Hayır? — Kod. Ona kod denir."></figure>
+  <p class="s c">“Bir programı üretecek kadar kapsamlı ve kesin şartnameye ne denir?” — “<b>Kod.</b>”</p>
+  <p class="src"><a href="https://www.commitstrip.com/en/2016/08/25/a-very-comprehensive-and-precise-spec/">CommitStrip</a>, 2016</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Prompt nedir?</h2>
+  <p class="xl">Modele gönderdiğiniz her şey: soru, talimat, örnek, belge.</p>
+  <p class="lead">Parametreler donuk; modeli değiştiremezsiniz. Değiştirebileceğiniz tek şey <em>pencereye ne koyduğunuzdur</em>.</p>
+  <p class="s">Prompt mühendisliği: istenen çıktıyı almak için girdiyi bilinçli tasarlamak.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <span class="qmark">HANGİSİ?</span>
+  <h2>Hangisi daha iyi sonuç verir?</h2>
+  <div class="cols">
+    <div class="prompt" data-l="A">Bana bir web sitesi yap.</div>
+    <div class="prompt" data-l="B">Eskişehir'deki bir kedi kafesi için tek sayfalık tanıtım
+sitesi yap. Bölümler: karşılama, menü (6 ürün),
+kediler (4 kart), adres. Düz HTML ve CSS kullan.
+Mobilde düzgün görünsün. Renkler sıcak ve pastel.</div>
+  </div>
+  <p class="fragment lead" style="margin-top:.8em">A'da model yüzlerce kararı sizin yerinize, rastgele verir. B'de kararları siz verdiniz.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>İyi bir promptun anatomisi</h2>
+  <div class="prompt"><b>[Bağlam]</b>   Web programlama dersinde 2. sınıf öğrencisiyim. HTML ve CSS
+            biliyorum, JavaScript'e yeni başladım.
+<b>[Görev]</b>    Aşağıdaki form doğrulama kodundaki hatayı bul ve düzelt.
+<b>[Kısıt]</b>    Kütüphane kullanma. Kodumun geri kalanını değiştirme.
+<b>[Biçim]</b>    Önce hatanın nedenini 2 cümleyle açıkla, sonra düzeltilmiş
+            kodu ver, en sonda değişen satırları listele.
+<b>[Girdi]</b>    &lt;kod buraya&gt;</div>
+  <p class="s" style="margin-top:.8em">Beşini her seferinde yazmak zorunda değilsiniz. Cevap beklediğiniz gibi gelmediyse hangisinin eksik olduğuna bakın.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Gerçek örnek: bir prompt nasıl büyür?</h2>
+  <p class="s">İş: trafik kazası tutanağının fotoğrafından yaralıları ve sorumluyu çıkarmak.</p>
+  <div class="cols">
+    <figure><img src="assets/img/cs224g-l5-15.png" alt="Slayt: Initial Prompts. Kısa prompt: sayfayı oku, yaralıları, sorumluyu ve ilçeyi bul, davanın değerini tahmin et"><figcaption><b>1 · İlk hâli:</b> ne isteniyor, o kadar</figcaption></figure>
+    <figure><img src="assets/img/cs224g-l5-16.png" alt="Slayt: Add context, better prompt detail. Rol tanımı, verinin üç dolar işaretiyle ayrılması, çıktının sırası"><figcaption><b>2 · Bağlam:</b> rol, veri sınırı ($$$), çıktı sırası</figcaption></figure>
+  </div>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 5. ders</a></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>…ve uç durumlar</h2>
+  <figure><img style="max-height:430px" src="assets/img/cs224g-l5-17.png" alt="Slayt: Add Examples, More Detail, Specify Format. İlçe yazıyorsa belirt; sorumlu açık değilse çıkarım yap; yaralı yoksa belirt ve dur; ambulans ve hastane bilgisini ekle; benzer davalara göre tazminatı tahmin et"></figure>
+  <p class="s"><b>3 · Örnek ve kural:</b> “Sorumlu belli değilse…”, “Yaralı yoksa dur…”. Prompt uzuyor; ama eklenen her satır, modelin tahmin etmek zorunda kalacağı bir kararın yerine geçiyor.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 5. ders</a></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Sıfır örnek <span class="en">(zero-shot)</span></h2>
+  <div class="cols mid">
+    <div class="prompt" data-l="PROMPT">Şu yorumun duygusunu tek kelimeyle sınıflandır
+(olumlu / olumsuz / nötr):
+
+“Kargo hızlıydı ama ürün kutusu ezik geldi.”</div>
+    <div>
+      <p>Hiç örnek vermeden, yalnızca talimatla iş istemek.</p>
+      <p class="s">Model bu işi ön eğitimden zaten biliyor. Günlük kullanımın büyük kısmı böyledir.</p>
+      <p class="s">Sorun: “nötr” mü, “olumsuz” mu? Sınırı siz bilirsiniz, model bilmez.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Birkaç örnek <span class="en">(few-shot)</span></h2>
+  <div class="cols mid">
+    <div class="prompt" data-l="PROMPT">Yorum: “Tam beklediğim gibi, çok memnunum.”
+Duygu: olumlu
+
+Yorum: “Fena değil, idare eder.”
+Duygu: nötr
+
+Yorum: “Hızlı geldi ama bozuk çıktı.”
+Duygu: olumsuz
+
+Yorum: “Kargo hızlıydı ama ürün kutusu ezik geldi.”
+Duygu: <mark>▌</mark></div>
+    <div>
+      <p>Anlatmak yerine <em>göstermek</em>.</p>
+      <ul class="s">
+        <li>Sınırı örnekler çizer: “ama”lı yorum olumsuz sayılıyor</li>
+        <li>Çıktı biçimi kendiliğinden oturur</li>
+        <li>2–5 örnek çoğu zaman yeter</li>
+      </ul>
+      <p class="s">Modelin parametreleri değişmedi; örnekleri yalnızca bu sohbette, penceresinde gördü.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Düşünce zinciri <span class="en">(chain of thought)</span></h2>
+  <div class="cols">
+    <div class="chat" data-title="Doğrudan">
+      <p class="u">Kantinde 23 simit vardı. 20'si satıldı, 6 tane daha geldi. Kaç simit var?</p>
+      <p class="a">27</p>
+    </div>
+    <div class="chat" data-title="“Adım adım düşün” eklenince">
+      <p class="u">… Kaç simit var? <b>Adım adım düşün.</b></p>
+      <p class="a">Başta 23. 20'si satıldı: 23 − 20 = 3. 6 tane geldi: 3 + 6 = 9. Cevap: <b>9</b></p>
+    </div>
+  </div>
+  <p class="s" style="margin-top:.8em">2022'de tek bir cümle (“Let's think step by step”) bir aritmetik testinde doğruluğu <b>%18'den %79'a</b> çıkardı.</p>
+  <p class="src">Kojima ve ark., “Large Language Models are Zero-Shot Reasoners” (2022), <a href="https://arxiv.org/abs/2205.11916">arxiv.org/abs/2205.11916</a></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Neden işe yarıyor?</h2>
+  <div class="cols mid">
+    <div>
+      <p>2. bölümü hatırlayın: model her token için aynı miktarda emek harcar ve duramaz.</p>
+      <p>Ara adımları <b>yazdırınca</b>, o adımlar pencereye girer. Sonraki tokenlar artık onları okuyarak üretilir.</p>
+    </div>
+    <div class="card hl"><p>Yazdığı karalama, modelin elde tutma kâğıdıdır.</p><p class="s">Not: Güncel <b>düşünen modeller</b> bunu kendiliğinden yapıyor. Onlara “adım adım düşün” demek artık pek bir şey katmıyor, bazen yalnızca süreyi uzatıyor.</p></div>
+  </div>
+  <p class="src">Meincke, Mollick ve ark., <a href="https://arxiv.org/abs/2506.07142">“Prompting Science Report 2: The Decreasing Value of Chain of Thought in Prompting”</a> (Wharton, 2025).</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>İşe yarayan birkaç alışkanlık daha</h2>
+  <div class="cols">
+    <div class="card"><h3>Sınır çizgisi koyun</h3><p class="s">Talimatı ve veriyi ayırın: belgeyi <code>&lt;belge&gt;…&lt;/belge&gt;</code> ya da üç tırnak içine alın.</p></div>
+    <div class="card"><h3>Biçimi söyleyin</h3><p class="s">“Tablo olarak”, “en fazla 5 madde”, “yalnızca JSON döndür”.</p></div>
+    <div class="card"><h3>Önce soru sordurun</h3><p class="s">“Başlamadan önce eksik gördüğün bilgileri bana sor.”</p></div>
+    <div class="card"><h3>Olumlu yazın</h3><p class="s">“Jargon kullanma” yerine “lise öğrencisinin anlayacağı dille yaz”.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Gerçek örnek 1 · Hata ayıklama</h2>
+  <div class="cols">
+    <div class="prompt" data-l="ZAYIF">kodum çalışmıyor neden</div>
+    <div class="prompt" data-l="GÜÇLÜ">Flask uygulamamda /giris sayfasına POST atınca
+<b>405 Method Not Allowed</b> alıyorum.
+
+Beklediğim: form gönderilince /panel'e yönlensin.
+Denediğim: route'a methods=["GET"] ekledim.
+
+app.py: """&lt;kod&gt;"""
+Hata nerede? Yalnızca değişecek satırları göster.</div>
+  </div>
+  <p class="s" style="margin-top:.6em">Dört parça: ne oluyor, ne bekliyordum, ne denedim, kod. İyi bir Stack Overflow sorusuyla aynı.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Gerçek örnek 2 · Ders çalışma</h2>
+  <div class="prompt" data-l="MODELİ ÖĞRETMENE ÇEVİRMEK">Veritabanı dersinden yarın sınavım var. Konu: SQL JOIN türleri.
+
+Bana konuyu anlatma. Onun yerine <b>beni sına</b>:
+- Her seferinde tek soru sor, cevabımı bekle.
+- Yanlışsam doğru cevabı hemen söyleme; önce ipucu ver.
+- Kolaydan zora git. 8 sorudan sonra hangi konuda
+  eksiğim olduğunu özetle.</div>
+  <p class="lead" style="margin-top:.8em">Cevabı hazır almak öğretmez. Modeli sizi çalıştıran birine çevirebilirsiniz.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Gerçek örnek 3 · Veri analizi</h2>
+  <div class="prompt" data-l="DOSYA EKLİ">Ekteki satislar.csv dosyasında 2025 yılı sipariş kayıtları var.
+
+1. Önce sütunları ve veri tiplerini listele, eksik değer var mı söyle.
+2. Aylık toplam ciroyu hesapla, çizgi grafik çiz.
+3. En çok ciro yapan 5 ürünü tablo olarak ver.
+
+Hesapları <b>kafadan yapma, Python çalıştır</b>. Kullandığın kodu da göster.</div>
+  <p class="s" style="margin-top:.8em">Son satır önemli: modeli tahmin etmekten araç kullanmaya yönlendiriyor. Kodu görmek, sonucu denetlemenizi sağlar.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Uzun yazdırmak marifet değil</h2>
+  <figure><img style="max-height:400px" src="assets/img/comic/sp-twice-as-much-thought-and-half-as-much-content.jpg" alt="El yazısıyla tek bir kart: 'Daha iyi anlatmak için: iki kat düşünce, yarı yarıya içerik'."></figure>
+  <p class="s c">“Daha iyi anlatmak için <b>iki kat düşünce, yarım içerik</b>.” Yapay zekâ bir maddeyi uzun bir e-postaya şişirir; okuyan da onu yapay zekâyla yeniden tek maddeye indirir.</p>
+  <p class="src">Jono Hey, <a href="https://sketchplanations.com/twice-as-much-thought-and-half-as-much-content">sketchplanations.com</a>, CC BY-NC 4.0</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>İlk prompt nadiren yeter</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Yaz</b>İlk prompt</div>
+    <div><span class="n">2</span><b>Oku</b>Çıktının tamamını</div>
+    <div><span class="n">3</span><b>Bul</b>Ne eksik, ne yanlış?</div>
+    <div><span class="n">4</span><b>Düzelt</b>Promptu, cevabı değil</div>
+    <div><span class="n">5</span><b>Sına</b>Kodu çalıştır</div>
+  </div>
+  <p class="xl c" style="margin-top:.6em">↻ Karmaşık işte 2–5 tur normal</p>
+  <div class="cols" style="margin-top:.4em">
+    <div class="prompt" data-l="YALNIZCA HATA">TypeError: undefined is not a function</div>
+    <div class="prompt" data-l="BELİRTİ + BEKLENTİ">Boş alanlarla Gönder'e basınca hiçbir şey olmuyor.
+Uyarı mesajı çıkmasını bekliyordum.</div>
+  </div>
+  <p class="src">John Guerra, <a href="https://johnguerra.co/lectures/aiCoding_spring2026/03_Prompt_Engineering/">Northeastern CS 7180, 3. hafta</a>.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Prompt düellosu</h2>
+  <p>Herkes aynı görev için bir prompt yazsın. 10 dakika.</p>
+  <div class="prompt" data-l="GÖREV">Bir e-posta adresinin geçerli olup olmadığını denetleyen
+JavaScript fonksiyonu.
+- ali+okul@ornek.com ve ali@mail.anadolu.edu.tr geçerli sayılsın
+- { gecerli: true/false, neden: "..." } döndürsün
+- En az 6 test örneği içersin</div>
+  <ol class="s" style="margin-top:.8em">
+    <li>Çıktıları yan yana koyun: kimin promptu en az düzeltme gerektirdi?</li>
+    <li>İkinci tur: çıktıdaki sorunu bulun, promptu düzeltin. Kaç turda bitti?</li>
+  </ol>
+  <p class="src">Uyarlandığı yer: John Guerra, <a href="https://www.johnguerra.co/classes/aiCoding_spring_2026/">Northeastern CS 7180, “Prompt Engineering Battle”</a>.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <span class="qmark">SORU</span>
+  <h2>Model bunu anlar mı?</h2>
+  <div class="prompt">slm pythnda lsteyi nsl trsten sıralrm bi örnk ver</div>
+  <div class="quiz g2" data-a="1" style="margin-top:18px">
+    <button>Anlar, doğru cevap verir</button>
+    <button>Anlamaz, hata verir</button>
+  </div>
+  <div class="exp">Rahatça anlar. İnternet yazım hatasıyla dolu; model bunları eğitimde bol bol gördü. Ama “anlıyor” ile “hiç etkilenmiyor” aynı şey değil.</div>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Yazım hataları sonucu etkiler mi?</h2>
+  <p class="s">Kelimelerin %5'ine yazım hatası eklenince doğruluk</p>
+  <div class="cols">
+    <div><h3>GPT-4o mini</h3><div class="bars" style="--lw:5.5em"><div style="--v:82.1" data-l="Temiz" data-v="%82,1" title="Temiz: %82,1"><i></i></div><div class="hl" style="--v:74.9" data-l="Hatalı" data-v="%74,9" title="Hatalı: %74,9"><i></i></div></div></div>
+    <div><h3>Llama 3.1 8B</h3><div class="bars" style="--lw:5.5em"><div style="--v:66.7" data-l="Temiz" data-v="%66,7" title="Temiz: %66,7"><i></i></div><div class="hl" style="--v:51" data-l="Hatalı" data-v="%51,0" title="Hatalı: %51,0"><i></i></div></div></div>
+  </div>
+  <ul class="s" style="margin-top:.8em">
+    <li>Küçük modeller daha çok etkileniyor</li>
+    <li>İngilizce en dayanıklı dil; az kaynaklı dillerde düşüş daha büyük</li>
+    <li>Günlük soruda dert etmeyin. Sonucun önemli olduğu işte, kod ve değişken adlarında özenli yazın</li>
+  </ul>
+  <p class="src">Kaynak: “Evaluating Robustness of LLMs Against Multilingual Typographical Errors” (2025), <a href="https://arxiv.org/abs/2510.09536">arxiv.org/abs/2510.09536</a> ve ilgili çalışmalar.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Sınırı zorlayalım</h2>
+  <div class="tscroll"><table>
+    <tr><th>Bozma türü</th><th>Örnek</th><th>Beklenti</th></tr>
+    <tr><td>Yalnızca sessiz harfler</td><td><code>trky'nn bşknt nrsdr</code></td><td>Çoğunlukla anlar</td></tr>
+    <tr><td>Her kelime tersten</td><td><code>nin'eyikrüT itneksab ridisenen</code></td><td>Zorlanır</td></tr>
+    <tr><td>Tüm metin tersten</td><td><code>?ridisenen itneksab nin'eyikrüT</code></td><td>Düşünen model çözer, hızlı model şaşırır</td></tr>
+  </table></div>
+  <p class="lead" style="margin-top:.6em">Neden tersten yazı zor? <span class="fragment">Token. Ters çevrilmiş kelime, modelin hiç görmediği parçalara bölünür.</span></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <span class="qmark">OYLAMA</span>
+  <h2>Hangisi daha doğru cevap getirir?</h2>
+  <div class="quiz g2" data-a="4">
+    <button>Kibar: “Rica etsem şu soruyu çözer misiniz?”</button>
+    <button>Kaba: “Şunu çöz, beceriksiz.”</button>
+    <button>Rüşvet: “Doğru çözersen 200 dolar bahşiş.”</button>
+    <button>Pek fark etmez</button>
+  </div>
+  <div class="exp">Araştırmalar çelişkili ve farklar küçük. Üç çalışmaya birlikte bakalım.</div>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>“Kaba olan kazanır” diyen çalışma</h2>
+  <p class="s">50 çoktan seçmeli soru, 5 farklı ton, ChatGPT-4o; doğruluk yüzdesi</p>
+  <div class="bars" style="--lw:7em"><div style="--v:80.8" data-l="Çok kibar" data-v="%80,8" title="Çok kibar: %80,8"><i></i></div><div style="--v:81.4" data-l="Kibar" data-v="%81,4" title="Kibar: %81,4"><i></i></div><div style="--v:82.2" data-l="Nötr" data-v="%82,2" title="Nötr: %82,2"><i></i></div><div style="--v:82.8" data-l="Kaba" data-v="%82,8" title="Kaba: %82,8"><i></i></div><div class="hl" style="--v:84.8" data-l="Çok kaba" data-v="%84,8" title="Çok kaba: %84,8"><i></i></div></div>
+  <p class="s" style="margin-top:.8em">Çubuklar neredeyse aynı boyda: fark yalnızca <b>4 puan</b>. Tek model, 50 soru. Daha eski bir çalışma (2024) tam tersini, kabalığın zarar verdiğini bulmuştu.</p>
+  <p class="src">Dobariya &amp; Kumar, “Mind Your Tone” (Penn State, 2025), <a href="https://arxiv.org/abs/2510.04950">arxiv.org/abs/2510.04950</a> · <a href="https://arxiv.org/abs/2402.14531">Yin ve ark., “Should We Respect LLMs?” (2024)</a>.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Rüşvet ve tehdit: Wharton deneyi</h2>
+  <div class="cols mid">
+    <div>
+      <blockquote>Modeller tehdit edilince daha iyi çalışıyor.<cite>Sergey Brin, Google kurucu ortağı, Mayıs 2025 — serbest çeviri</cite></blockquote>
+      <p class="s">Wharton ekibi bunu test etti: “Sana 1 trilyon dolar bahşiş”, “Yanlış yaparsan seni kapatırım”, “Annemin tedavisi buna bağlı”…</p>
+    </div>
+    <div class="card hl"><h3>Sonuç</h3><p>Zor sorularda bahşiş ve tehdidin ortalamada <b>anlamlı bir etkisi yok</b>.</p><p class="s">Tek tek sorularda cevap değişiyor, ama ne yöne değişeceği öngörülemiyor.</p></div>
+  </div>
+  <p class="src">Meincke, Mollick ve ark., “Prompting Science Report 3: I'll pay you or I'll kill you — but will you care?” (2025), <a href="https://arxiv.org/abs/2508.00614">arxiv.org/abs/2508.00614</a></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Sonuç: sihirli kelime yok</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Ton</h3><p class="s">Etkisi küçük, tutarsız ve modelden modele değişiyor.</p></div>
+    <div class="card"><h3>Hileler</h3><p class="s">2023'te işe yarayan numaraların çoğu yeni modellerde etkisiz.</p></div>
+    <div class="card good"><h3>Kalıcı olan</h3><p class="s">Açık görev, yeterli bağlam, net biçim, bir iki örnek.</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Kibar olun, çünkü bu sizin alışkanlığınız. Ama modelden iyi sonuç almak istiyorsanız “lütfen” yazmak yerine <em>eksik bilgiyi</em> yazın.</p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Prompt kontrol listesi</h2>
+  <ol>
+    <li>Bunu konuyu hiç bilmeyen birine verseydim anlar mıydı?</li>
+    <li>Gerekli belge, kod ya da veri pencerede mi?</li>
+    <li>Çıktının biçimini söyledim mi?</li>
+    <li>Sınırda kalan durumlar için örnek verdim mi?</li>
+    <li>Sonucu nasıl doğrulayacağım?</li>
+  </ol>
+  <p class="s" style="margin-top:.6em">Kaynak rehberler: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Anthropic prompt rehberi</a> · <a href="https://www.promptingguide.ai/tr">promptingguide.ai (Türkçe)</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-engineering">OpenAI rehberi</a></p>
+</section>
+
+<section><p class="kicker">13 · PROMPT</p>
+  <h2>Devamı için iki rehber</h2>
+  <div class="cols">
+    <figure><img style="max-height:480px" src="assets/img/u1/site/promptingguide-fewshot.png" alt="Prompt Engineering Guide Türkçe Az-Örnekli İstem sayfası: 1 Türkçe teknik listesi, 2 örnekli istem, 3 modelin çıktısı, 4 dil seçimi"><figcaption><b>promptingguide.ai/tr</b> · bu bölümdeki teknikler Türkçe, örnekleriyle</figcaption></figure>
+    <figure><img style="max-height:480px" src="assets/img/u1/site/anthropic-prompt.png" alt="Anthropic Prompt engineering overview sayfası: 1 modele özel rehberler, 2 başlamadan önce başarı ölçütü ve ilk taslak, 3 etkileşimli alıştırmalar"><figcaption><b>Anthropic rehberi</b> · modele özel öneriler ve alıştırmalar</figcaption></figure>
+  </div>
+  <p class="src">Ekran görüntüleri: <a href="https://www.promptingguide.ai/tr/techniques/fewshot">promptingguide.ai</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">platform.claude.com</a>; 11 Ekim 2026.</p>
+</section>
+
+<section class="t">
+  <div class="no">14</div>
+  <h1>Düşünen modeller</h1>
+  <p>Cevap vermeden önce kendi kendine karalama yapan modeller.</p>
+</section>
+
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <span class="qmark">HIZLI CEVAP VERİN</span>
+  <h2>Bir simit ve bir çay toplam 110 lira. Simit çaydan 100 lira pahalı. Çay kaç lira?</h2>
+  <div class="quiz g2" data-a="2">
+    <button>10 lira</button>
+    <button>5 lira</button>
+  </div>
+  <div class="exp">İlk akla gelen 10. Doğrusu <b>5</b>: çay 5, simit 105. Hızlı sezgi yanıldı; durup hesaplayınca düzeldi. Psikolojide hızlı sezgiye <b>Sistem 1</b>, yavaş ve bilinçli düşünmeye <b>Sistem 2</b> denir. <img class="face sm" style="float:right;margin:6px 0 0 12px;width:90px;height:90px" src="assets/img/kisi/kahneman.jpg" alt="Gözlüklü, yaşlı bir adam: Daniel Kahneman"> Bu ayrımı, Nobel ödüllü psikolog <b>Daniel Kahneman</b> “Hızlı ve Yavaş Düşünme” kitabıyla yaygınlaştırdı.</div>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Hızlı düşünme, yavaş düşünme</h2>
+  <div class="cols w46 mid">
+    <figure><img style="max-height:530px" src="assets/img/comic/sp-fast-and-slow-thinking.jpg" alt="Defter sayfasına çizilmiş not: Sistem 1 hızlı, sezgisel, zahmetsiz; Sistem 2 yavaş, bilinçli, çaba isteyen, hesap ve değerlendirme yapan düşünme."></figure>
+    <div>
+      <div class="card"><h3>Sistem 1 · hızlı</h3><p class="s">Bilinçsiz, zahmetsiz, sezgisel. Karmaşığı basitleştirir. <b>Başınıza gelir.</b></p></div>
+      <div class="card hl" style="margin-top:.6em"><h3>Sistem 2 · yavaş</h3><p class="s">Bilinçli, çaba ister, yorgunken zorlaşır. Hesaplar, değerlendirir. <b>Siz yaparsınız.</b></p></div>
+      <p class="src" style="margin-top:.8em">Çizim: Jono Hey, <a href="https://sketchplanations.com/fast-and-slow-thinking">sketchplanations.com</a>, CC BY-NC 4.0</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Düşünen model <span class="en">(reasoning / thinking model)</span></h2>
+  <div class="cols mid">
+    <div>
+      <p>Klasik model Sistem 1 gibidir: soru gelir, cevabın ilk tokenı hemen yazılır ve yazılan geri alınamaz.</p>
+      <p class="s">Promptlara “adım adım düşün” yazmak, modele elle bir Sistem 2 eklemekti.</p>
+    </div>
+    <div class="card hl"><h3>Düşünen model</h3><p class="s">Bunu kendiliğinden yapmak üzere <b>eğitilmiş</b> modeldir. Cevabı yazmadan önce, kullanıcıya gösterilmeyen bir karalama alanında çalışır.</p><p class="s">İlk yaygın örnek: OpenAI o1, Eylül 2024.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>İçeride ne oluyor?</h2>
+  <div class="chat" data-title="Düşünen model">
+    <p class="u">Bir simit ve bir çay toplam 110 lira. Simit çaydan 100 lira pahalı. Çay kaç lira?</p>
+    <p class="think">Düşünüyor… İlk tahmin 10. Kontrol: çay 10 ise simit 110, toplam 120. Tutmuyor. Denklem kuralım: ç + (ç + 100) = 110 → 2ç = 10 → ç = 5. Kontrol: 5 + 105 = 110, fark 100. Tamam.</p>
+    <p class="a">Çay <b>5 lira</b>, simit 105 lira.</p>
+  </div>
+  <p class="s" style="margin-top:.8em">Ortadaki düşünme metni de tokenlardan oluşur: model üretir, bağlam penceresinde yer kaplar ve ücretlendirilir. Uygulamalar çoğunlukla yalnızca bir özetini gösterir.</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>İki hızlı model, bir düşünen model: hangisi 5 der?</h2>
+  <div class="cast" style="max-width:780px;margin:.3em auto 0" data-src="assets/img/u1/demo/ollama-dusunen.cast" data-cols="104" data-rows="10" data-speed="2" data-poster="npt:0:9"></div>
+  <div class="views fragment"><b>Yalnızca düşünen model:</b> llama3.2:3b hemen 10, gemma3:4b hemen 30 yazdı. qwen3:4b yaklaşık bir dakika düşündü (kayıtta kısaltıldı), denklemi kurdu ve 5'i buldu.</div>
+  <p class="src">Ollama 0.13.5, dizüstü, ekran kartı kullanılmadan · terminal kaydı: Ekim 2026, 2 kat hızlı oynar</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Uygulamada nasıl görünür?</h2>
+  <div class="cols mid">
+    <figure><img src="assets/img/gpt5-reasoning-ui.png" alt="ChatGPT 5: kullanıcı bir sayı bulmacası soruyor; altında 'Thinking longer for a better answer' ve 'Skip' yazıyor"><figcaption>ChatGPT: “Thinking longer for a better answer” · <b>Skip</b> ile atlanır</figcaption></figure>
+    <figure><img src="assets/img/deepseek-ornek.png" alt="DeepSeek: sorunun altında 'Thought for 7 seconds' kutusu, ardından cevap; altta DeepThink düğmesi seçili"><figcaption>DeepSeek: “Thought for 7 seconds” · altta <b>DeepThink</b> düğmesi</figcaption></figure>
+  </div>
+  <p class="src">Görseller: Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:GPT-5_Reasoning_UI.png">1</a>, <a href="https://commons.wikimedia.org/wiki/File:DeepSeek_chatbot_example_screenshot.png">2</a>)</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Nasıl eğitiliyorlar?</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Soru ver</b>Cevabı kesin denetlenebilen bir problem: matematik, kod</div>
+    <div><span class="n">2</span><b>Dene</b>Model binlerce farklı düşünme yolu dener</div>
+    <div><span class="n">3</span><b>Ödüllendir</b>Doğru cevaba ulaşan yollar güçlendirilir</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Kimse modele “şöyle düşün” demiyor. Model işe yarayan düşünme biçimlerini deneyerek buluyor. Bu, 2. bölümdeki ders kitabı benzetmesinde bölüm sonu alıştırmalarına karşılık gelir.</p>
+  <p class="s">Ocak 2025'te DeepSeek R1, düşünce tokenlarını kullanıcıya açık gösteren ilk yaygın model oldu ve yöntemini makaleyle paylaştı.</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Ne kadar düşünsün? Çaba ayarı</h2>
+  <div class="tscroll"><table>
+    <tr><th>Seviye</th><th>Ne zaman?</th></tr>
+    <tr><td>Kapalı / düşük</td><td>Selamlaşma, basit bilgi, biçim değiştirme</td></tr>
+    <tr><td>Orta</td><td>Günlük kodlama, açıklama, özet</td></tr>
+    <tr><td>Yüksek</td><td>Zor hata ayıklama, çok adımlı plan, matematik</td></tr>
+    <tr><td>En yüksek</td><td>Saatlerce uğraştığınız, doğruluğun kritik olduğu iş</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Uygulamalarda “Hızlı / Düşünen / Pro” gibi seçenekler olarak görünür. API'de <code>effort</code> ya da <code>reasoning_effort</code> parametresidir. Güncel modellerde ne kadar düşüneceğine çoğunlukla model kendisi karar verir.</p>
+  <p class="src">Kaynak: <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Anthropic effort belgeleri</a>, <a href="https://developers.openai.com/api/docs/models">OpenAI model sayfası</a>.</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Maliyeti: görünmeyen tokenlar</h2>
+  <p class="s">Aynı sorunun faturası (çıktı tokenı)</p>
+  <div class="bars" style="--lw:10em"><div style="--v:4" data-l="Düşünmeden" data-v="200 token" title="Düşünmeden: 200 token"><i></i></div><div class="hl" style="--v:100" data-l="Düşünerek" data-v="5.200 token" title="Düşünerek: 5.200 token"><i></i></div></div>
+  <div class="cols c3" style="margin-top:18px">
+    <div class="card"><h3>Para</h3><p class="s">Düşünme tokenları, en pahalı kalem olan <b>çıktı</b> fiyatından ücretlendirilir.</p></div>
+    <div class="card"><h3>Süre</h3><p class="s">Cevap saniyeler yerine dakikalar sürebilir.</p></div>
+    <div class="card"><h3>Pencere</h3><p class="s">Düşünme metni de bağlam penceresinde yer kaplar.</p></div>
+  </div>
+  <p class="s" style="margin-top:.6em">Sayılar temsilidir; gerçek oran soruya göre 2 kat da olabilir, 100 kat da.</p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <span class="qmark">HANGİSİ?</span>
+  <h2>Hangisinde düşünen modu açarsınız?</h2>
+  <div class="tscroll"><table>
+    <tr><th>İş</th><th>Karar</th></tr>
+    <tr><td>“Bu paragrafı daha resmî yaz”</td><td class="fragment"><span class="tag">HIZLI</span> Düşünecek bir şey yok</td></tr>
+    <tr><td>“Bu 400 satırlık kodda bazen çıkan hatayı bul”</td><td class="fragment"><span class="tag acc">DÜŞÜNEN</span> Çok adımlı iz sürme</td></tr>
+    <tr><td>“Fransa'nın başkenti neresi?”</td><td class="fragment"><span class="tag">HIZLI</span> Düşünmek cevabı değiştirmez</td></tr>
+    <tr><td>“Veritabanı şemamı tasarla, şu 6 kısıtı sağlasın”</td><td class="fragment"><span class="tag acc">DÜŞÜNEN</span> Kısıtları birlikte tutmak gerek</td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Gösterilen düşünce, gerçek düşünce mi?</h2>
+  <div class="cols">
+    <div class="card"><h3>Her zaman değil</h3><p class="s">Anthropic'in 2025 çalışması: modele gizlice ipucu verildiğinde, model ipucunu kullandı ama düşünce metninde çoğu zaman <b>bundan söz etmedi</b>.</p></div>
+    <div class="card"><h3>“Düşünme yanılsaması” tartışması</h3><p class="s">Apple araştırmacıları (2025) düşünen modellerin zor bulmacalarda çöktüğünü gösterdi. Eleştirenlere göre model çökmedi; yazabileceği en uzun cevabın sınırına takıldı. Tartışma sürüyor.</p></div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Düşünce metni faydalı bir ipucudur, kanıt değildir. Sonucu yine siz denetlersiniz.</p>
+  <p class="src"><a href="https://www.anthropic.com/research/reasoning-models-dont-say-think">Anthropic, “Reasoning models don't always say what they think” (2025)</a> · Shojaee ve ark., “The Illusion of Thinking”, <a href="https://arxiv.org/abs/2506.06941">arxiv.org/abs/2506.06941</a></p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Karpathy'den: hangi modeli ne zaman?</h2>
+  <div class="yt" data-id="EWvNQjAaOHw" data-t="1374"></div>
+  <p class="src">Andrej Karpathy, “How I use LLMs” (2025), 22:54 – “Thinking models and when to use them” · <a href="https://www.youtube.com/watch?v=EWvNQjAaOHw&t=1374s">youtube.com/watch?v=EWvNQjAaOHw</a></p>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>Öğrenmek için sorun</h2>
+  <p class="s">Bu konuları yapay zekâyla birlikte öğrenmek için örnek istekler (14. sunum, “Yapay zekâyla öğrenmek”):</p>
+  <div class="cols c3">
+    <div class="card"><h3>📊 Önce tahminim</h3><p class="s">“8 görev listele: özet, 9 basamaklı çarpma, deyim çevirisi, harf sayma… Her birinde ne kadar güvenilir olduğunu önce ben tahmin edeyim.”</p></div>
+    <div class="card"><h3>✍️ Prompt'umu puanla</h3><p class="s">“Prompt'umu bağlam, görev, kısıt, biçim ve örnek açısından puanla. Eksik parçayı söyleme; sorularla bana buldur.”</p></div>
+    <div class="card"><h3>🧠 Modu ben seçeyim</h3><p class="s">“6 iş ver. Hangisinde düşünen modu açacağıma ben karar vereyim; sen süre ve maliyet açısından değerlendir.”</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">14 · DÜŞÜNEN MODELLER</p>
+  <h2>4. bölümden akılda kalacaklar</h2>
+  <ul>
+    <li>Yeteneklerin sınırı <em>tırtıklıdır</em>: özet, çeviri, kod güçlü; araçsız hesap zayıf</li>
+    <li>Görüntü ve ses de tokena çevrilir; sorunu anlatmak yerine gösterin</li>
+    <li>İyi prompt: <em>bağlam, görev, kısıt, biçim, örnek</em></li>
+    <li>Kaba, kibar ya da rüşvetçi olmak sonucu güvenilir biçimde değiştirmez</li>
+    <li><em>Düşünen modeller</em> zor işte daha doğru, her işte daha pahalı ve yavaş</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Sırada: modelin davranışı nasıl şekillenir, kendi bilgisayarımda çalıştırabilir miyim? </p>
+  <p class="decknav"><a href="tdnebats9v-sunum-3.html">← 3. sunum: Bağlam, bellek ve halüsinasyon</a> · <a href="index.html">Bütün sunumlar</a></p>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/deck.js?v=255d8e85"></script>
+<link rel="stylesheet" href="assets/vendor/asciinema/asciinema-player.css">
+<script src="assets/vendor/asciinema/asciinema-player.min.js"></script>
+<script>
+document.querySelectorAll('.cast[data-src]').forEach(function (el) {
+  var o = el.dataset;
+  AsciinemaPlayer.create(o.src, el, {
+    cols: +o.cols || undefined, rows: +o.rows || undefined, fit: 'width', idleTimeLimit: 2,
+    poster: o.poster || 'npt:0:30', speed: +o.speed || 1, theme: 'asciinema', terminalFontFamily: "'JetBrains Mono', Consolas, monospace"
+  });
+});
+</script>
+</body>
+</html>

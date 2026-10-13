@@ -1,10 +1,14 @@
-# ÖYG213 · Yapay Zeka Destekli Yazılım Geliştirme — Ders Notları
+# ÖYG213 · Yapay Zeka Destekli Yazılım Geliştirme
 
-Anadolu Üniversitesi Bilişim Teknolojileri MYO, ÖYG213 dersinin **Büyük Dil Modelleri (LLM)** ünitesinin ders notları.
+Anadolu Üniversitesi Bilişim Teknolojileri MYO, ÖYG213 dersi.
 
 **Okumak için:** <https://gusanmaz.github.io/oyg213-yz-destekli-kodlama/>
 
 Hazırlayan: Güvenç Usanmaz.
+
+Bu depoda ders notlarının tamamı ve ders işlendikçe eklenen sunumlar bulunur.
+Şu an **1–4. sunumlar** yayındadır. Sonraki sunumlar henüz bu sitede yoktur.
+İngilizce sürüm bu depoya konmaz.
 
 ## Katkı
 
@@ -12,8 +16,9 @@ Bu notlar yapay zekâ araçlarının yardımıyla hazırlanmıştır; **içerikt
 hızla eskir. Hata gördüyseniz, anlaşılmayan bir yer varsa ya da daha iyi bir örnek, görsel veya kaynak biliyorsanız
 [issue açın](https://github.com/gusanmaz/oyg213-yz-destekli-kodlama/issues) ya da pull request gönderin.
 
-Notların kaynağı `kaynak/` klasöründeki Markdown dosyalarıdır (`n1.md` … `n6.md`); `index.html` bunlardan üretilir.
-Düzeltme önerirken Markdown dosyasını değiştirmeniz yeterlidir.
+Notların kaynağı `kaynak/` klasöründeki Markdown dosyalarıdır.
+Düzeltme önerirken ilgili Markdown dosyasını değiştirmeniz yeterlidir.
+Sunumların kaynağı bu depoda değildir.
 
 ## Görseller
 

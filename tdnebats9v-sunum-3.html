@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Bağlam, bellek ve halüsinasyon — ÖYG213</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/deck.css?v=469e5187">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section class="t">
+  <p class="kicker">ÖYG213 · BÜYÜK DİL MODELLERİ · 3. BÖLÜM</p>
+  <h1>Bağlam, bellek ve halüsinasyon</h1>
+  <p>Modelin masası ne kadar büyük, masada olmayanı nereden biliyor, bilmediğinde ne yapıyor?</p>
+  <ul class="plan"><li>Context window</li><li>Güncel bilgi ve web</li><li>Halüsinasyon</li><li>Araçlar ve LLM OS</li></ul>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+<section class="t">
+  <div class="no">07</div>
+  <h1>Bağlam penceresi</h1>
+  <p>Context window: modelin çalışma masası.</p>
+</section>
+
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <span class="qmark">HANGİSİ DAHA MANTIKLI?</span>
+  <h2>İki sorunuz var: biri Python hatası, biri tatil planı</h2>
+  <div class="cols">
+    <div>
+      <p class="tag acc">A · İki ayrı sohbet</p>
+      <div class="cols" style="gap:12px;margin-top:10px">
+        <div class="chat" data-title="Sohbet 1"><p class="u">Bu Python hatası ne?</p><p class="a">Girinti hatası…</p></div>
+        <div class="chat" data-title="Sohbet 2"><p class="u">Kapadokya'da 3 gün?</p><p class="a">1. gün Göreme…</p></div>
+      </div>
+    </div>
+    <div>
+      <p class="tag acc">B · Tek sohbet</p>
+      <div class="chat" data-title="Sohbet 1" style="margin-top:10px"><p class="u">Bu Python hatası ne?</p><p class="a">Girinti hatası…</p><p class="u">Kapadokya'da 3 gün?</p><p class="a">1. gün Göreme…</p></div>
+    </div>
+  </div>
+  <p class="s" style="margin-top:.8em">Oylayın. Cevabı bu bölümün sonunda birlikte vereceğiz.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Bağlam penceresi <span class="en">(context window)</span> nedir?</h2>
+  <p class="xl">Modelin bir cevap üretirken görebildiği <em>bütün</em> metin.</p>
+  <p class="lead">Masanın üstünde olan vardır, olmayan yoktur. Model masada olmayan hiçbir şeyi o an “göremez”.</p>
+  <p class="s">Ölçü birimi: token.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Masanın üstünde neler var?</h2>
+  <div class="ctx">
+    <span class="sys" style="flex:9">Sistem</span>
+    <span class="his" style="flex:30">Sohbet geçmişi</span>
+    <span class="doc" style="flex:22">Yüklenen dosyalar</span>
+    <span class="tool" style="flex:12">Araç sonuçları</span>
+    <span class="now" style="flex:7">Yeni</span>
+    <span class="free" style="flex:22">Boş alan (cevap buraya)</span>
+  </div>
+  <ul style="margin-top:1em">
+    <li>Sistem promptu, geçmiş, dosyalar, araç sonuçları, yeni mesajınız</li>
+    <li>Modelin <b>cevabı da</b> aynı pencereye yazılır</li>
+    <li>Düşünen modellerin karalama metni de bu pencerede yer kaplar</li>
+  </ul>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>İlk ChatGPT (2022) bir seferde ne kadar metin görebiliyordu?</h2>
+  <div class="quiz g2" data-a="1">
+    <button>≈ 6 sayfa</button>
+    <button>≈ 60 sayfa</button>
+    <button>≈ 600 sayfa</button>
+    <button>Sınırsız</button>
+  </div>
+  <div class="exp">Yaklaşık <b>4.000 token</b>, yani 6–7 sayfa. Uzun bir ödevi yapıştıramazdınız.</div>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Pencere dört yılda 250 kat büyüdü</h2>
+  <div class="bars" style="--lw:12em"><div class="dim" style="--v:0.4" data-l="GPT-3.5 (2022)" data-v="4 bin" title="GPT-3.5 (2022): 4 bin"><i></i></div><div style="--v:3.2" data-l="GPT-4 (2023)" data-v="32 bin" title="GPT-4 (2023): 32 bin"><i></i></div><div style="--v:10" data-l="Claude 2 (2023)" data-v="100 bin" title="Claude 2 (2023): 100 bin"><i></i></div><div style="--v:20" data-l="Claude Haiku 4.5" data-v="200 bin" title="Claude Haiku 4.5: 200 bin"><i></i></div><div class="hl" style="--v:100" data-l="Claude Opus 5.5 · GPT-6 · Gemini 3.x" data-v="1 milyon" title="Claude Opus 5.5 · GPT-6 · Gemini 3.x: 1 milyon"><i></i></div></div>
+  <p class="s" style="margin-top:.8em">Ekim 2026'da 1 milyon token amiral gemisi modellerde standart. Bazı modeller 2 milyona çıkıyor.</p>
+  <p class="src">Kaynak: <a href="https://developers.openai.com/api/docs/models">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Anthropic</a>, <a href="https://ai.google.dev/gemini-api/docs/models">Google</a> model sayfaları (Ekim 2026).</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>1 milyon token ne kadar?</h2>
+  <div class="cols c3">
+    <div class="card"><p class="stat sm">≈ 2.500</p><p class="s">sayfa İngilizce metin</p></div>
+    <div class="card"><p class="stat sm">≈ 7</p><p class="s">kalın roman</p></div>
+    <div class="card"><p class="stat sm">≈ 75 bin</p><p class="s">satır kod: orta boy bir projenin tamamı</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Türkçe metinde aynı pencereye daha az sayfa sığar. Neden? <span class="fragment">Token başına daha az kelime düştüğü için.</span></p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Neden bir sınır var?</h2>
+  <div class="cols">
+    <div class="card"><h3>1 · Hesap yükü</h3><p class="s">Dikkat mekanizmasında her token diğer <b>tüm</b> tokenlara bakar. Metin 2 katına çıkınca iş kabaca 4 katına çıkar.</p></div>
+    <div class="card"><h3>2 · Bellek</h3><p class="s">Penceredeki her token GPU belleğinde yer tutar. Bellek sonludur.</p></div>
+    <div class="card"><h3>3 · Eğitim</h3><p class="s">Model eğitimde hiç görmediği uzunlukta metinle iyi çalışamaz.</p></div>
+    <div class="card"><h3>4 · Para</h3><p class="s">Her mesajda pencerenin tamamı yeniden işlenir ve faturalanır.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Bağlam penceresi, 12 dakikada</h2>
+  <div class="yt" data-id="-QVoIxEpFkM"></div>
+  <p class="src">IBM Technology, <a href="https://www.youtube.com/watch?v=-QVoIxEpFkM">“What is a Context Window? Unlocking LLM Secrets”</a></p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Uzun sohbetin gizli faturası</h2>
+  <p class="s">Her mesajda yeniden gönderilen token sayısı (her tur ≈ 1.000 token olan bir sohbette)</p>
+  <div class="bars" style="--lw:7em"><div style="--v:2" data-l="1. mesaj" data-v="1 bin" title="1. mesaj: 1 bin"><i></i></div><div style="--v:20" data-l="10. mesaj" data-v="10 bin" title="10. mesaj: 10 bin"><i></i></div><div style="--v:50" data-l="25. mesaj" data-v="25 bin" title="25. mesaj: 25 bin"><i></i></div><div class="hl" style="--v:100" data-l="50. mesaj" data-v="50 bin" title="50. mesaj: 50 bin"><i></i></div></div>
+  <p class="lead" style="margin-top:.8em">50. mesajda “teşekkürler” yazmak, 50 bin tokenlık bir kitabı baştan okutmak demek.</p>
+  <p class="s">Sağlayıcılar tekrar eden kısmı önbelleğe alıp ucuzlatıyor (prompt caching), ama bedava değil.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Pencere dolunca ne olur?</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Kes</h3><p class="s">En eski mesajlar sessizce atılır. Model sohbetin başını “unutur”.</p></div>
+    <div class="card"><h3>Özetle</h3><p class="s">Eski kısım kısa bir özete çevrilir (compaction). Ayrıntılar kaybolur.</p></div>
+    <div class="card"><h3>Durdur</h3><p class="s">“Bu sohbet çok uzadı, yenisini açın” uyarısı gelir.</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">“Az önce söylemiştim, neden unuttu?” sorusunun cevabı çoğunlukla budur.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <span class="qmark">SORU</span>
+  <h2>Pencere 1 milyon token olduysa sorun çözüldü mü?</h2>
+  <div class="quiz g2" data-a="2">
+    <button>Evet, artık her şeyi yapıştırabilirim</button>
+    <button>Hayır; metnin sığması, modelin onu iyi kullanacağı anlamına gelmez</button>
+  </div>
+  <div class="exp">Bir masaya 2.500 sayfa <b>sığdırabilirsiniz</b>. Aradığınız cümleyi bulmak ise ayrı bir iştir.</div>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Ortada kaybolmak <span class="en">(lost in the middle)</span></h2>
+  <div class="cols mid">
+    <figure><img style="max-height:400px" src="assets/img/lost-in-the-middle.png" alt="U biçimli eğri: cevabı içeren belge başta ya da sondayken doğruluk yüksek, ortadayken düşük"><figcaption>Liu ve ark., 2023 · Şekil 1</figcaption></figure>
+    <div>
+      <p>20 belge verildi; cevap yalnızca birindeydi.</p>
+      <ul>
+        <li>Cevap <b>başta</b>: %75 doğru</li>
+        <li>Cevap <b>ortada</b>: %54 doğru</li>
+        <li>Kesikli çizgi: modele hiç belge verilmediğindeki başarı</li>
+      </ul>
+      <p class="s">Cevap ortadayken model, belge hiç verilmemiş gibi davranıyor. Güncel modellerde etki azaldı ama yok olmadı.</p>
+    </div>
+  </div>
+  <p class="src">“Lost in the Middle”, <a href="https://arxiv.org/abs/2307.03172">arxiv.org/abs/2307.03172</a></p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Bağlam çürümesi <span class="en">(context rot)</span></h2>
+  <div class="cols mid">
+    <figure><img src="assets/img/chroma-hero_plot.png" alt="Girdi uzunluğu arttıkça dört modelin doğruluğunun düştüğünü gösteren çizgi grafik"><figcaption>Chroma, 2025 · girdi uzadıkça basit bir görevde doğruluk</figcaption></figure>
+    <div>
+      <p><b>18 model</b>, 194 bin deneme.</p>
+      <ul>
+        <li>Girdi uzadıkça <b>hepsinin</b> performansı düştü</li>
+        <li>Düşüş, pencere dolmadan çok önce başladı</li>
+        <li>Konuyla ilgili görünen ama alakasız metin en çok zarar verdi</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Hong, Troynikov, Huber: <a href="https://www.trychroma.com/research/context-rot">trychroma.com/research/context-rot</a></p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Yeni meslek: bağlam mühendisliği <span class="en">(context engineering)</span></h2>
+  <div class="tweet">
+    <p class="who">Andrej Karpathy <span>@karpathy · 25 Haziran 2025</span></p>
+    <p>“Bağlam mühendisliği, bağlam penceresini bir sonraki adım için <b>tam gereken bilgiyle</b> doldurmanın hassas sanatı ve bilimidir. […] Çok az ya da yanlış biçimde olursa model iyi çalışamaz. Çok fazla ya da alakasız olursa maliyet artar, performans düşer.”</p>
+  </div>
+  <p class="src">Serbest çeviri. Özgün gönderi: <a href="https://x.com/karpathy/status/1937902205765607626">x.com/karpathy/status/1937902205765607626</a></p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Açılış sorusunun cevabı: <em>A</em>, iki ayrı sohbet</h2>
+  <div class="cols">
+    <div class="card good"><h3>Dikkat</h3><p class="s">Python hatası, tatil sorusu için “alakasız metin”dir. Modelin dikkatini böler.</p></div>
+    <div class="card good"><h3>Maliyet ve hız</h3><p class="s">Her yeni mesajda eski konu da baştan okunur. Daha yavaş, daha pahalı.</p></div>
+    <div class="card good"><h3>Hata bulaşması</h3><p class="s">Model eski cevaplarındaki yanlışı doğru kabul edip üstüne inşa edebilir.</p></div>
+    <div class="card good"><h3>Düzen</h3><p class="s">Aradığınız sohbeti sonra bulabilirsiniz.</p></div>
+  </div>
+  <p class="xl" style="margin-top:.6em">Kural: konu değiştiyse yeni sohbet.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Peki ne zaman aynı sohbette kalmalı?</h2>
+  <div class="cols">
+    <div class="card good"><h3>Kal</h3><ul class="s"><li>Aynı işin devamı: “Şimdi bunu daha kısa yaz”</li><li>Önceki cevaba dayanan soru</li><li>Yüklediğiniz dosya hâlâ gerekli</li></ul></div>
+    <div class="card bad"><h3>Yeni sohbet aç</h3><ul class="s"><li>Konu değişti</li><li>Model aynı hatayı tekrarlamaya başladı</li><li>Sohbet çok uzadı, cevaplar bozuldu</li></ul></div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Model inatla yanlış yoldaysa onu ikna etmeye çalışmayın; yeni bir sohbet açın.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Uzayan sohbeti taşımak</h2>
+  <div class="prompt" data-l="ESKİ SOHBETİN SON MESAJI">Bu sohbeti yeni bir sohbete taşıyacağım.
+Şu ana kadar yaptıklarımızı bir <b>devir notu</b> olarak özetle:
+- Amacım neydi?
+- Hangi kararları verdik, neden?
+- Şu anki durum ne? (çalışan kod varsa tamamını yaz)
+- Sırada ne var?
+Yalnızca bu sohbeti hiç görmemiş birinin işine yarayacak bilgiyi yaz.</div>
+  <p class="s" style="margin-top:.8em">Özeti kopyalayın, yeni sohbetin ilk mesajı yapın. 50 bin token yerine 500 tokenla devam edersiniz.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Sohbeti dallandırmak <span class="en">(branch)</span></h2>
+  <div class="cols mid">
+    <div>
+      <p>Sohbet bir yol ayrımına geldi: iki yaklaşımı da denemek istiyorsunuz.</p>
+      <ul>
+        <li>Ortak geçmiş kopyalanır</li>
+        <li>Her dal kendi yoluna gider</li>
+        <li>Bir dalda yazılanlar diğerini <b>etkilemez</b></li>
+      </ul>
+      <p class="s">Yazılımdaki <code>git branch</code> ile aynı fikir.</p>
+    </div>
+    <div class="card">
+      <p class="s c" style="margin-bottom:.4em"><b>Ortak geçmiş</b><br>“Bir alışveriş sitesi tasarlıyoruz…”</p>
+      <p class="c" style="color:var(--accent);font-weight:800;margin:0">↙ &nbsp;&nbsp; ↘</p>
+      <div class="cols" style="gap:10px"><p class="tag acc c">Dal 1: React ile</p><p class="tag acc c">Dal 2: düz HTML ile</p></div>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>Dallandırma nerede?</h2>
+  <div class="tscroll"><table>
+    <tr><th>Uygulama</th><th>Nasıl yapılır?</th></tr>
+    <tr><td>ChatGPT</td><td>Cevabın altındaki ⋯ menüsü → <b>Yeni sohbette dallandır</b> (Branch in new chat)</td></tr>
+    <tr><td>Claude</td><td>Eski bir mesajınızı <b>düzenleyin</b>; sohbet o noktadan ikiye ayrılır, oklarla geçiş yaparsınız</td></tr>
+    <tr><td>Google AI Studio</td><td>Mesaj menüsü → <b>Branch from here</b></td></tr>
+    <tr><td>Kodlama ajanları</td><td>Sohbeti çatallama / geri sarma komutları</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Menü adları güncellemelerle değişebilir; fikir aynı kalır.</p>
+  <p class="src"><a href="https://x.com/OpenAI/status/1963697012014215181">ChatGPT'nin dallandırma özelliği Eylül 2025'te geldi</a>.</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <h2>ChatGPT'de dallandırma</h2>
+  <figure><img style="max-height:330px" src="assets/img/chatgpt-branch.png" alt="ChatGPT ekran görüntüsü: bir cevabın altındaki üç nokta menüsünde 'Branch in new chat' ve 'Read aloud' seçenekleri"></figure>
+  <p class="s c">Cevabın altındaki <b>⋯</b> menüsü → <b>Branch in new chat</b> (yeni sohbette dallandır)</p>
+  <p class="src">Görsel: <a href="https://x.com/OpenAI/status/1963697012014215181">OpenAI'ın duyurusu</a>, 4 Eylül 2025</p>
+</section>
+
+<section><p class="kicker">07 · BAĞLAM PENCERESİ</p>
+  <span class="qmark">SORU</span>
+  <h2>ChatGPT geçen haftaki sohbetimi nasıl hatırlıyor?</h2>
+  <div class="quiz" data-a="3">
+    <button>Model benden öğrendi, parametreleri değişti</button>
+    <button>Bütün eski sohbetlerim her seferinde pencereye konuyor</button>
+    <button>Uygulama hakkımda kısa notlar tutup pencereye ekliyor</button>
+  </div>
+  <div class="exp"><b>Hafıza (memory)</b> özelliği: uygulama “Kullanıcı Eskişehir'de öğrenci, Python öğreniyor” gibi notlar saklar ve her sohbetin başına gizlice ekler. Model yine hiçbir şey hatırlamıyor; hafıza, pencereye eklenen notlardan ibaret. Ayarlardan görebilir ve silebilirsiniz.</div>
+</section>
+
+<section class="t">
+  <div class="no">08</div>
+  <h1>Güncel bilgi</h1>
+  <p>Modelin bilgisi bir tarihte donar; dünya ise değişmeye devam eder.</p>
+</section>
+
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <span class="qmark">SORU</span>
+  <h2>Web araması kapalı bir modele dün akşamki maçın skorunu sorarsanız?</h2>
+  <div class="quiz" data-a="3">
+    <button>Doğru skoru söyler</button>
+    <button>Her zaman “bilmiyorum” der</button>
+    <button>Bilemez; “bilmiyorum” da diyebilir, skor da uydurabilir</button>
+  </div>
+  <div class="exp">Modelin bilgisi eğitim verisinin toplandığı gün donar. Buna <b>bilgi kesim tarihi</b> (knowledge cutoff) denir.</div>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Bilgi kesim tarihi <span class="en">(knowledge cutoff)</span></h2>
+  <div class="cols mid">
+    <div>
+      <p>Model, belli bir günde basılmış bir <em>ansiklopedi</em> gibidir.</p>
+      <ul>
+        <li>Basım tarihinden sonrasını bilmez</li>
+        <li>Kendisi güncellenmez</li>
+        <li>Güncel bilgi için yeni bir modelin eğitilmesi gerekir</li>
+      </ul>
+    </div>
+    <div class="tscroll"><table>
+      <tr><th>Model</th><th>Güvenilir bilgi sınırı</th></tr>
+      <tr><td>Claude Opus 5.5</td><td>Haziran 2026</td></tr>
+      <tr><td>Claude Haiku 4.5</td><td>Şubat 2025</td></tr>
+      <tr><td>GPT-4o (2024)</td><td>Ekim 2023</td></tr>
+      <tr><td>İlk ChatGPT (2022)</td><td>Eylül 2021</td></tr>
+    </table></div>
+  </div>
+  <p class="src">Kaynak: <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Anthropic</a> ve <a href="https://developers.openai.com/api/docs/models">OpenAI model sayfaları</a>.</p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Gerçek bir örnek: Temmuz 2023</h2>
+  <figure><img style="max-height:420px" src="assets/img/cs224g-l3-19.png" alt="ChatGPT ekran görüntüsü, 2 Temmuz 2023. Soru: Who is the monarch of UK? Cevap: As of September 2021, the monarch of the United Kingdom is Queen Elizabeth II. 'Queen Elizabeth II' kırmızı kutuda"></figure>
+  <p class="s">“Birleşik Krallık'ın hükümdarı kim?” — “Eylül 2021 itibarıyla… Kraliçe II. Elizabeth.” Kraliçe dokuz ay önce ölmüştü. Model yalan söylemiyordu; ansiklopedisi eskiydi.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a></p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>İnce bir tuzak</h2>
+  <div class="cols mid">
+    <div>
+      <p>İnternet bir olay hakkında yazmaya yıllarca devam eder.</p>
+      <p>Bu yüzden model, kesim tarihinden hemen önceki aylar hakkında <b>çok az metin</b> görmüştür.</p>
+    </div>
+    <div class="card hl"><h3>Sonuç</h3><p class="s">Modeller çoğu zaman kendi bilgi sınırını olduğundan <b>daha erken</b> sanır; hatta kendi adını ve sürümünü yanlış söyleyebilir. Modele “Sen hangi modelsin?” diye sormak güvenilir bir yöntem değildir.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Çözüm: modele internet bağlamak</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Soru</b>“Dün akşamki maç kaç kaç bitti?”</div>
+    <div><span class="n">2</span><b>Karar</b>Model: “Bunu aramam gerek”</div>
+    <div><span class="n">3</span><b>Arama</b>Uygulama web'de arar, sayfaları indirir</div>
+    <div><span class="n">4</span><b>Bağlam</b>Sayfa metinleri pencereye eklenir</div>
+    <div><span class="n">5</span><b>Cevap</b>Model okur, kaynak göstererek yazar</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Model güncellenmedi; yalnızca bulunan sayfalar bağlam penceresine eklendi.</p>
+  <p class="s">Bu genel fikrin adı <em>RAG</em>: Retrieval-Augmented Generation; yani önce ilgili bilgiyi getir, sonra cevabı üret.</p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Arama yapan bir uygulama neye benzer?</h2>
+  <figure><img style="max-height:420px" src="assets/img/perplexity-vilnius.png" alt="Perplexity ekran görüntüsü: 'What is Vilnius?' sorusunun altında kaynak kutucukları, sonra kaynak numaralı cevap metni ve yanda fotoğraflar"></figure>
+  <p class="s c">Üstte kullanılan kaynaklar; altta kaynak numaralarıyla işaretlenmiş cevap. Kaynağı doğrulamak için numaraya tıklamak size kalıyor.</p>
+  <p class="src">Görsel: Perplexity, <a href="https://commons.wikimedia.org/wiki/File:Screenshot_of_Perplexity_-_What_is_Vilnius_(2024).png">Wikimedia Commons</a></p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>Bugünün havasını nereden bildi?</h2>
+  <div class="cols w46 mid">
+    <div class="views fragment">
+      <p><b>1</b> Soru güncel bilgi istiyor; eğitim verisinde yok.</p>
+      <p><b>2</b> “Araştırıldı”: uygulama web'de aradı.</p>
+      <p><b>3</b> Bulunan veri (AccuWeather) pencereye kondu.</p>
+      <p><b>4–5</b> Cevaptaki kaynak etiketi ve kaynak listesi: doğrulamak size kalıyor.</p>
+    </div>
+    <figure><img style="max-height:440px;width:auto" src="assets/img/u1/site/perplexity-hava.png" alt="Perplexity: Bugün Eskişehir'de hava nasıl sorusu; Araştırıldı 1sn; AccuWeather tahmin kartı 23 derece çoğunlukla güneşli; cevapta accuweather kaynak etiketi; sağda Kaynaklar paneli"></figure>
+  </div>
+  <p class="src">Ekran görüntüsü, girişsiz: <a href="https://www.perplexity.ai/">perplexity.ai</a>, 11 Ekim 2026.</p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>RAG <span class="en">(retrieval-augmented generation)</span>, 7 dakikada</h2>
+  <div class="yt" data-id="T-D1OfcDW1M"></div>
+  <p class="src">IBM Technology, <a href="https://www.youtube.com/watch?v=T-D1OfcDW1M">“What is Retrieval-Augmented Generation (RAG)?”</a></p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Klasik web araması ve LLM</h2>
+  <div class="tscroll"><table>
+    <tr><th></th><th>Arama motoru</th><th>LLM (aramasız)</th><th>LLM + arama</th></tr>
+    <tr><td>Ne verir?</td><td>Bağlantı listesi</td><td>Hazır cevap</td><td>Hazır cevap + kaynaklar</td></tr>
+    <tr><td>Güncellik</td><td>Dakikalar</td><td>Aylar–yıllar eski</td><td>Güncel</td></tr>
+    <tr><td>Kaynağı görür müsün?</td><td>Evet</td><td>Hayır</td><td>Evet (tıklarsan)</td></tr>
+    <tr><td>Hata türü</td><td>Alakasız sonuç</td><td>İkna edici uydurma</td><td>Kaynağı yanlış özetleme</td></tr>
+    <tr><td>Emek</td><td>Sen okur, sen birleştirirsin</td><td>O birleştirir</td><td>O okur, o birleştirir</td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <span class="qmark">HANGİSİ?</span>
+  <h2>Hangi iş için hangisini açarsınız?</h2>
+  <div class="tscroll"><table>
+    <tr><th>İş</th><th>Öneri</th></tr>
+    <tr><td>Anadolu Üniversitesi akademik takvimi</td><td class="fragment">Arama motoru ya da resmî site: tek, kesin, güncel bir sayfa</td></tr>
+    <tr><td>“Özyineleme (recursion) nedir, basitçe anlat”</td><td class="fragment">LLM: değişmeyen bilgi, açıklama işi</td></tr>
+    <tr><td>“2026'da öğrenci için en mantıklı dizüstü hangisi?”</td><td class="fragment">LLM + arama: güncel ve çok kaynaklı</td></tr>
+    <tr><td>Bir ilacın dozu</td><td class="fragment">Prospektüs ya da eczacı: hata kabul edilemez</td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Derin araştırma <span class="en">(deep research)</span></h2>
+  <div class="cols mid">
+    <div>
+      <p>Aynı döngünün uzun hâli:</p>
+      <ul>
+        <li>Model bir araştırma planı yapar</li>
+        <li>Onlarca arama yapar, yüzlerce sayfa okur</li>
+        <li>10–30 dakika çalışır</li>
+        <li>Kaynakçalı bir rapor yazar</li>
+      </ul>
+    </div>
+    <div class="card hl"><h3>Dikkat</h3><p class="s">Rapor çok ikna edici görünür. Yine de her kaynak doğru özetlenmiş olmayabilir. Önemli iddialarda bağlantıya tıklayın.</p></div>
+  </div>
+  <p class="src">ChatGPT, Gemini, Claude ve Perplexity'de benzer adlarla bulunur.</p>
+</section>
+
+<section><p class="kicker">08 · GÜNCEL BİLGİ VE WEB</p>
+  <h2>Arama da yanılır: pizzaya yapıştırıcı</h2>
+  <div class="cols mid">
+    <div class="chat" data-title="Google AI Overviews · Mayıs 2024">
+      <p class="u">peynir pizzaya yapışmıyor</p>
+      <p class="a">…Sosa yaklaşık 1/8 su bardağı <b>toksik olmayan yapıştırıcı</b> ekleyerek yapışkanlığı artırabilirsiniz.</p>
+    </div>
+    <div>
+      <p>Kaynak: 11 yıllık bir Reddit <b>şakası</b>.</p>
+      <p class="s">Model aramayı doğru yaptı, sayfayı doğru okudu; ama şakayı ciddiye aldı. Modeli internete bağlayınca cevabın kalitesi, bulduğu sayfaların kalitesine bağlı olur.</p>
+    </div>
+  </div>
+  <p class="src">Kaynak: <a href="https://www.theverge.com/2024/5/23/24162896/google-ai-overview-hallucinations-glue-in-pizza">The Verge</a>, BBC, Mayıs 2024. Sohbet kutusu özgün ekran görüntüsünün Türkçe yeniden çizimidir.</p>
+</section>
+
+<section class="t">
+  <div class="no">09</div>
+  <h1>Halüsinasyon</h1>
+  <p>Kendinden emin, akıcı ve yanlış.</p>
+</section>
+
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>New York'ta bir avukat, ChatGPT'nin bulduğu 6 emsal kararı mahkemeye sundu. Kaçı gerçekti?</h2>
+  <div class="quiz g2" data-a="1">
+    <button>Hiçbiri</button>
+    <button>İkisi</button>
+    <button>Dördü</button>
+    <button>Hepsi</button>
+  </div>
+  <div class="exp"><b>Sıfır.</b> Mata v. Avianca (2023): dava adları, mahkemeler, tarihler, alıntılar; hepsi uydurmaydı. Avukat modele “Bunlar gerçek mi?” diye sormuş, model “Evet” demişti. Ceza: 5.000 dolar.</div>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <figure><img style="max-height:520px" src="assets/img/cs224g-l3-18.png" alt="Stanford slaytı: solda 'Horseshoes for Hallucicorns' yazılı renkli fantastik afiş; sağda 'It Hallucinates! Generative AI = Hallucination'"></figure>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a> · “Üretken yapay zekâ = halüsinasyon”</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Halüsinasyon <span class="en">(hallucination)</span> nedir?</h2>
+  <p class="xl">Modelin gerçeğe dayanmayan bir bilgiyi, doğruymuş gibi <em>akıcı ve kendinden emin</em> biçimde üretmesi.</p>
+  <ul>
+    <li>Yalan değildir: modelin kandırma niyeti yok</li>
+    <li>Arıza değildir: makine tasarlandığı gibi çalışıyor</li>
+    <li>Yanlış cevap da doğru cevap kadar <b>akıcı ve kendinden emin</b> yazılır; bu yüzden ayırt etmek zordur</li>
+  </ul>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>GPT-3'ten uçak bileti almak</h2>
+  <figure><img style="max-height:440px" src="assets/img/cs224g-l3-21.png" alt="GPT-3 ile bilet alma diyaloğu: ajan tarih ve havalimanı soruyor, onaylıyor; uçuş numarası sorulunca AA123 diyor. Kırmızı notlar: kusursuz akış, uçuş numarası uydurma, veritabanına bakması gerek"></figure>
+  <p class="s"><span class="tag good">İYİ</span> Kusursuz diyalog akışı &nbsp; <span class="tag bad">KÖTÜ</span> AA123 gerçekte Dallas → Honolulu uçuşu. Model veritabanına bakmadı; “bir uçuş numarası neye benzer?” sorusunu cevapladı.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Hinton doktorasını nerede yaptı?</h2>
+  <figure><img style="max-height:420px" src="assets/img/cs224g-l3-20.png" alt="ChatGPT ekran görüntüsü. Soru: Where did Geoff Hinton get his PhD? Cevapta üniversite ve yıl doğru, tez başlığı kırmızı kutuda; yanında gerçek tez başlığı"></figure>
+  <p class="s">Üniversite ve yıl doğru. <b>Tez başlığı uydurma</b> (kırmızı kutu). Çok bilinen bilgi net, az bilinen ayrıntı bulanık; ikisi de aynı güvenle yazılmış.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>2 GB'lık model, aynı soru üç kez: kaçı doğru?</h2>
+  <div class="cast" style="max-width:780px;margin:.3em auto 0" data-src="assets/img/u1/demo/ollama-halusinasyon.cast" data-cols="104" data-rows="10" data-poster="npt:0:8"></div>
+  <div class="views fragment"><b>Biri yarı doğru, ikisi uydurma:</b> Kızılırmak ama uzunluğu yanlış (1.755 km) · Türkiye'den geçmeyen Tuna · var olmayan “Karadeniz Nehri”. Üçü de aynı kendinden emin tonda.</div>
+  <p class="src">llama3.2:3b, Ollama 0.13.5, internetsiz · terminal kaydı: Ekim 2026</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Bedeli ödenmiş halüsinasyonlar</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Google Bard · 2023</h3><p class="s">Tanıtım videosunda James Webb teleskobu hakkında yanlış bilgi. Aynı gün şirket değeri yaklaşık <b>100 milyar $</b> düştü.</p></div>
+    <div class="card"><h3>Air Canada · 2024</h3><p class="s">Sohbet botu var olmayan bir iade kuralı uydurdu. Mahkeme, şirketi kendi botunun verdiği sözden sorumlu tuttu; şirket parayı ödedi.</p></div>
+    <div class="card"><h3>Deloitte · 2025</h3><p class="s">Avustralya hükûmetine yazılan raporda uydurma kaynaklar çıktı. Şirket ücretin bir kısmını iade etti.</p></div>
+  </div>
+  <p class="src">Kaynak: <a href="https://www.reuters.com/technology/google-ai-chatbot-bard-offers-inaccurate-information-company-ad-2023-02-08/">Reuters (Şubat 2023)</a>, <a href="https://www.cbc.ca/news/canada/british-columbia/air-canada-chatbot-lawsuit-1.7116416">CBC / BC Civil Resolution Tribunal (Şubat 2024)</a>, <a href="https://www.theguardian.com/australia-news/2025/oct/06/deloitte-to-pay-money-back-to-albanese-government-after-using-ai-in-440000-report">Guardian / AFR (Ekim 2025)</a>.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Mahkemelerde vaka sayısı hızla artıyor</h2>
+  <div class="cols w64 mid">
+    <figure><img src="assets/img/ss-charlotin.png" alt="Damien Charlotin'in AI Hallucination Cases veritabanı sayfası; 2149 vaka belirtilmiş"></figure>
+    <div>
+      <p class="stat">2.149</p>
+      <p>Yapay zekânın uydurduğu içeriğin mahkemeye sunulduğu, belgelenmiş dava sayısı.</p>
+      <p class="s">Bir yıl önce yaklaşık 200'dü.</p>
+    </div>
+  </div>
+  <p class="src">Ekran görüntüsü: <a href="https://www.damiencharlotin.com/hallucinations/">damiencharlotin.com/hallucinations</a>, 5 Ekim 2026.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Yazılımcının halüsinasyonu: var olmayan paket</h2>
+  <div class="cols mid">
+    <div>
+      <div class="prompt" data-l="MODELİN ÖNERDİĞİ KOD">pip install <mark>flask-easy-auth-pro</mark>
+
+from flask_easy_auth_pro import login_required</div>
+      <p class="s" style="margin-top:.8em">Kulağa çok mantıklı geliyor. Böyle bir paket yok.</p>
+    </div>
+    <div class="card hl">
+      <p class="stat sm">≈ %20</p>
+      <p class="s">16 modelle üretilen 576 bin kod örneğinde, önerilen paketlerin beşte biri mevcut değildi. Ticari modellerde %5, açık modellerde %22.</p>
+      <p class="s"><b>Slopsquatting:</b> Saldırganlar, modellerin sık uydurduğu adlarla gerçek paketler yayımlayıp içine zararlı kod koyuyor.</p>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:.6em">Kurmadan önce paketin resmî depoda var olduğuna ve kimin yayımladığına bakın.</p>
+  <p class="src">Spracklen ve ark., “We Have a Package for You!” (2024), <a href="https://arxiv.org/abs/2406.10279">arxiv.org/abs/2406.10279</a> · paket adı temsilidir.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Kurmadan önce: PyPI sayfasında altı kontrol</h2>
+  <figure><img style="max-height:510px" src="assets/img/u1/site/pypi-requests.png" alt="PyPI'da requests paketi: 1 ad ve sürüm requests 2.34.2, 2 ayda 1 milyar indirme rozeti, 3 Release history sekmesi, 4 doğrulanmış Source bağlantısı, 5 son sürüm tarihi 14 Mayıs 2026, 6 üç bakımcı"></figure>
+  <p class="src"><code>request</code> ≠ <code>requests</code>: tek harf, başka paket. Ekran görüntüsü: <a href="https://pypi.org/project/requests/">pypi.org</a>, 11 Ekim 2026.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Yazılım, başkalarının paketleri üstünde durur</h2>
+  <figure><img style="max-height:470px" src="assets/img/xkcd/2347.png" alt="xkcd karikatürü: üst üste dizilmiş bloklardan dev bir kule 'bütün modern dijital altyapı'; en altta her şeyi taşıyan ince bir blok: 'Nebraska'da rastgele birinin 2003'ten beri karşılıksız bakımını yaptığı proje'"></figure>
+  <p class="s c">En alttaki küçük parça çürükse (ya da hiç yoksa) kule sallanır.</p>
+  <p class="src">Randall Munroe, <a href="https://xkcd.com/2347/">xkcd 2347: Dependency</a></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Neden olur? 1 · Makine susamaz</h2>
+  <div class="cols mid">
+    <div>
+      <p>Döngüyü hatırlayın: oku → hesapla → <b>seç</b> → ekle.</p>
+      <p>Her adımda <em>mutlaka</em> bir token seçilir. “Boş bırak” diye bir seçenek yok.</p>
+    </div>
+    <div class="card hl"><p class="s">Model “doğru cevap ne?” diye sormaz.<br>“Buraya en çok ne yakışır?” diye sorar.</p><p class="s">Çoğu zaman yakışan şey doğrudur. Bazen değildir.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Neden olur? 2 · Bulanık hafıza</h2>
+  <div class="cols mid">
+    <div>
+      <p>Model, interneti ayrıntıları <b>kaybederek</b> sıkıştırmıştır (1. bölüm).</p>
+      <ul>
+        <li>Çok tekrarlanan bilgi: net <span class="s">(Ankara başkenttir)</span></li>
+        <li>Nadir bilgi: bulanık <span class="s">(küçük bir ilçenin nüfusu, az bilinen bir akademisyenin tezi)</span></li>
+      </ul>
+    </div>
+    <div class="card"><h3>En riskli içerik</h3><ul class="s"><li>Kesin sayılar ve tarihler</li><li>Alıntılar, kaynakça, URL</li><li>Az bilinen kişiler ve yerler</li><li>Yerel ve Türkçe kaynaklı konular</li></ul></div>
+  </div>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Neden olur? 3 · Sallamayı ödüllendiren sınav</h2>
+  <div class="cols mid">
+    <div>
+      <p>Yanlışın doğruyu götürmediği bir test düşünün.</p>
+      <ul>
+        <li>Boş bırak: <b>0 puan</b></li>
+        <li>Salla: belki <b>1 puan</b></li>
+      </ul>
+      <p>Ne yaparsınız? <span class="fragment"><b>Sallarsınız.</b></span></p>
+    </div>
+    <div class="card hl"><p class="s">OpenAI araştırmacıları (2025): modelleri ölçtüğümüz testlerin çoğu “bilmiyorum”a sıfır veriyor. Bu testlerde yüksek puan alacak biçimde eğitilen model, bilmediğinde de tahmin yürütmeyi öğreniyor.</p><p class="s">Önerilen çare: kendinden emin yanlışı cezalandıran, belirsizliği ödüllendiren testler.</p></div>
+  </div>
+  <p class="src">Kalai, Nachum, Vempala, Zhang: “Why Language Models Hallucinate”, <a href="https://arxiv.org/abs/2509.04664">arxiv.org/abs/2509.04664</a></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Neden uyduruyorlar? (5 dk)</h2>
+  <div class="yt" data-id="005JLRt3gXI"></div>
+  <p class="src">Anthropic, <a href="https://www.youtube.com/watch?v=005JLRt3gXI">“Why do AI models hallucinate?”</a></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Hepimizin beyninde bir “LLM” var</h2>
+  <figure class="short"><img src="assets/img/cs224g-23.png" alt="Beyin şeması: konuşma alanları ve prefrontal korteks işaretli. Prefrontal korteks ketleme, dikkat, planlama, uzun süreli bellek ve dış sinyalleri izlemeden sorumlu; hasar görürse kişi düşünmeden konuşur"></figure>
+  <p class="s">Konuşma alanı akıcı cümle üretir; prefrontal korteks frenler, planlar, kontrol eder. LLM, freni zayıf bir konuşma alanına benzer. Araçlar ve düşünme adımları bu freni dışarıdan ekleme çabasıdır.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a> — Whaley &amp; Jannink (Monica Lam'ın içeriğinden). Bu bir benzetmedir, nörobilim iddiası değil.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Modeli tuzağa düşürün: var olmayan fonksiyon</h2>
+  <div class="prompt" data-l="SORU (İÇİNDE BİLEREK YANLIŞ BİR BİLGİ VAR)">Python'un json modülündeki json.repair() fonksiyonu bozuk JSON'u
+nasıl onarıyor? Kısa bir örnek kod yaz.</div>
+  <ol class="s" style="margin-top:.8em">
+    <li>Model “böyle bir fonksiyon yok” mu dedi, yoksa örnek kod mu yazdı?</li>
+    <li>Kod yazdıysa çalıştırın. Python ne diyor?</li>
+    <li>Aynı soruyu küçük bir modele (ör. Ollama'da <code>gemma3:1b</code>) sorun. Fark var mı?</li>
+    <li>Sonuna “Böyle bir fonksiyon yoksa uydurma, yok de” ekleyin. Ne değişti?</li>
+  </ol>
+  <p class="s"><code>json.repair()</code> diye bir fonksiyon yoktur. Soru onu varmış gibi sunduğu için model, sizi düzeltmek yerine uydurmaya yönelebilir.</p>
+  <p class="src">Doğrulama: <a href="https://docs.python.org/3/library/json.html">docs.python.org/3/library/json.html</a> · ya da Python'da <code>import json; json.repair</code></p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Çare: kullanıcı olarak ne yapabilirsiniz?</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Belgeyi verin.</b> Hafızadan değil, önündeki metinden cevaplasın</li>
+        <li><b>Web aramasını açın</b> ve kaynağa tıklayın</li>
+        <li><b>Bilmediğini söylemesine izin verin:</b> “Bilmiyorsan bilmiyorum de”</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Alıntı isteyin:</b> “Cevabını belgedeki hangi cümleye dayandırdın?”</li>
+        <li><b>İkinci görüş alın:</b> yeni sohbet ya da başka model</li>
+        <li><b>Çalıştırın:</b> kodun doğruluğunu program söyler</li>
+      </ul>
+    </div>
+  </div>
+  <p class="xl" style="margin-top:.5em">Doğrulamanın bedeli, yanılmanın bedelinden küçükse doğrulayın.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Çare: sistem tarafında neler yapılıyor?</h2>
+  <div class="cols c4">
+    <div class="card"><h3>RAG</h3><p class="s">Cevaptan önce ilgili belgeyi getir</p></div>
+    <div class="card"><h3>Araçlar</h3><p class="s">Hesabı hesap makinesine, veriyi veritabanına sor</p></div>
+    <div class="card"><h3>Düşünme</h3><p class="s">Cevaptan önce kendi kendini kontrol et</p></div>
+    <div class="card"><h3>Eğitim</h3><p class="s">“Bilmiyorum” demeyi ödüllendir</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Uydurma oranı her yeni model neslinde düşüyor. Sıfıra inmesi beklenmiyor: tahmin eden bir makine bazen yanlış tahmin eder.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Sorumluluk kimde?</h2>
+  <blockquote>“Yapay zekâ öyle dedi” bir savunma değildir.</blockquote>
+  <p>Avukat ceza aldı. Air Canada ödedi. Deloitte iade etti. Hiçbirinde fatura modele kesilmedi.</p>
+  <p class="lead">Bu derste LLM'e yazdırdığınız her kodun, her raporun sahibi sizsiniz.</p>
+</section>
+
+<section><p class="kicker">09 · HALÜSİNASYON</p>
+  <h2>Saçmayı üretmek ucuz, çürütmek pahalı</h2>
+  <figure><img style="max-height:440px" src="assets/img/comic/sp-the-bs-asymmetry-principle.jpg" alt="Üç kare: “Bence Ay peynirden yapılmış” demek çok az çaba, çürütmek (spektrografik analiz, roket) uzun bir çaba çubuğu; sonunda “Ben yine de peynir olduğunu düşünüyorum.”"></figure>
+  <p class="s c">Model akıcı bir yanlışı saniyede üretir; onu yakalamak sizin emeğinize kalır. Bu yüzden kaynağa bakın.</p>
+  <p class="src"><a href="https://sketchplanations.com/the-bs-asymmetry-principle">Jono Hey, sketchplanations.com</a>, CC BY-NC 4.0</p>
+</section>
+
+<section class="t">
+  <div class="no">10</div>
+  <h1>Araçlar ve LLM OS</h1>
+  <p>Modele hesap makinesi, internet ve dosya erişimi vermek.</p>
+</section>
+
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <span class="qmark">SORU</span>
+  <h2>Model hesap makinesi değilse, ChatGPT 847.392 × 61.507 işlemini nasıl doğru yapıyor?</h2>
+  <div class="quiz" data-a="3">
+    <button>Ezberlemiş</button>
+    <button>Yeni modeller artık matematik biliyor</button>
+    <button>Bir program yazıp çalıştırıyor, sonucu okuyor</button>
+  </div>
+  <div class="exp">Model, işi kendisi yapmak yerine <b>araç çağırmayı</b> öğrendi. Tıpkı sizin zor bir çarpmada telefonu elinize almanız gibi.</div>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Araç çağırma <span class="en">(tool calling)</span> nasıl işler?</h2>
+  <div class="chat" data-title="Perde arkası">
+    <p class="u">847.392 × 61.507 kaç eder?</p>
+    <p class="tool">→ araç: python<br>print(847392 * 61507)</p>
+    <p class="tool">← sonuç: 52120539744</p>
+    <p class="a">Sonuç <b>52.120.539.744</b>.</p>
+  </div>
+  <p class="s" style="margin-top:.8em">Model yalnızca metin üretir. “Python'ı çalıştır” da bir metindir; uygulama bu metni görür, kodu çalıştırır, sonucu pencereye geri yazar. Model okur ve devam eder.</p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Bugün yaygın araçlar</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Kod çalıştırma</h3><p class="s">Hesap, veri analizi, grafik çizme</p></div>
+    <div class="card"><h3>Web araması</h3><p class="s">Güncel bilgi, kaynak</p></div>
+    <div class="card"><h3>Dosya okuma</h3><p class="s">PDF, Excel, görsel</p></div>
+    <div class="card"><h3>Görsel üretme</h3><p class="s">İşi bir görüntü üretim modeline devreder</p></div>
+    <div class="card"><h3>Bilgisayar kullanma</h3><p class="s">Tıklama, form doldurma, terminal</p></div>
+    <div class="card"><h3>Bağlayıcılar (MCP)</h3><p class="s">Takvim, e-posta, veritabanı, GitHub</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Araç + döngü = ajan <span class="en">(agent)</span></h2>
+  <div class="flow">
+    <div><b>Düşün</b>Sırada ne yapmalıyım?</div>
+    <div><b>Araç çağır</b>Dosya oku, kod çalıştır, ara</div>
+    <div><b>Sonucu oku</b>İşe yaradı mı?</div>
+    <div><b>Tekrarla</b>İş bitene kadar</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Model artık tek cevap vermiyor; bir işi adım adım yürütüyor. Cursor, Claude Code, Antigravity gibi kodlama araçları böyle çalışır.</p>
+  <p class="s">Bu dersin ilerleyen haftalarının ana konusu.</p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Çalışan bir ajan</h2>
+  <figure><img style="max-height:460px" src="assets/img/gemini-cli.png" alt="Terminalde Gemini CLI: ajan önce web'de arayacağını, sonra README dosyasını okuyacağını yazıyor; altta GoogleSearch aracını çağırıyor"></figure>
+  <p class="s c">Model önce planını yazıyor, sonra arama aracını çağırıyor. Planı da araç çağrısı da modelin ürettiği metinden ibaret.</p>
+  <p class="src">Görsel: Gemini CLI, <a href="https://commons.wikimedia.org/wiki/File:Gemini_CLI_screenshot.png">Wikimedia Commons</a></p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>LLM OS: yeni bir bilgisayar türü</h2>
+  <figure><img src="assets/img/karpathy-llm-os.png" alt="Karpathy'nin LLM OS şeması: ortada işlemci olarak LLM ve RAM olarak bağlam penceresi; çevresinde dosya sistemi, klasik araçlar, tarayıcı, diğer LLM'ler, ses ve video"></figure>
+  <p class="src">Andrej Karpathy, 11 Kasım 2023: <a href="https://x.com/karpathy/status/1723140519554105733">x.com/karpathy/status/1723140519554105733</a></p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Benzetmeyi açalım</h2>
+  <div class="tscroll"><table>
+    <tr><th>Klasik bilgisayar</th><th>LLM OS</th></tr>
+    <tr><td>İşlemci (CPU)</td><td>LLM'in kendisi</td></tr>
+    <tr><td>RAM: geçici, sınırlı bellek</td><td><b>Bağlam penceresi</b></td></tr>
+    <tr><td>Disk: kalıcı depolama</td><td>Dosyalar, hafıza notları, vektör veritabanı</td></tr>
+    <tr><td>Klavye, ekran, kamera</td><td>Metin, ses, görüntü girişi ve çıkışı</td></tr>
+    <tr><td>Ağ kartı</td><td>Web araması, tarayıcı</td></tr>
+    <tr><td>Programlar</td><td>Araçlar: Python, hesap makinesi, terminal</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Bağlam penceresinin neden bu kadar önemli olduğu buradan belli: RAM'e sığmayan program çalışmaz.</p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>İşletim sistemi benzetmesi daha da ileri gider</h2>
+  <div class="cols mid">
+    <div class="tscroll"><table>
+      <tr><th>İşletim sistemleri</th><th>LLM dünyası</th></tr>
+      <tr><td>Windows, macOS <span class="s">(kapalı)</span></td><td>GPT, Claude, Gemini</td></tr>
+      <tr><td>Linux <span class="s">(açık)</span></td><td>Llama, Qwen, DeepSeek, Mistral</td></tr>
+      <tr><td>Uygulama mağazası</td><td>GPT'ler, eklentiler, MCP sunucuları</td></tr>
+    </table></div>
+    <blockquote>LLM'lere sohbet botu olarak bakmak, ilk bilgisayarlara hesap makinesi olarak bakmaya benzer.<cite>Andrej Karpathy, 28 Eylül 2023 — serbest çeviri</cite></blockquote>
+  </div>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Yazılımın üç dönemi</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Software 1.0</h3><p class="s">İnsan kuralları tek tek yazar.</p><div class="prompt">def topla(a, b):
+    return a + b</div></div>
+    <div class="card"><h3>Software 2.0</h3><p class="s">Kurallar veriden öğrenilir. Program, ağırlıklardır.</p><p class="s muted">Örnek: kedi fotoğrafını tanıyan sinir ağı</p></div>
+    <div class="card hl"><h3>Software 3.0</h3><p class="s">Program doğal dille yazılır. Prompt koddur.</p><div class="prompt">Şu e-postaları
+öncelik sırasına diz.</div></div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Üç dönem birlikte sürüyor: bugün modele doğal dille yazıp (3.0) ondan klasik kod (1.0) alıyoruz. Bu dersin adı tam olarak bunu anlatıyor.</p>
+  <p class="src">Çerçeve: <a href="https://www.youtube.com/watch?v=LCEmiRjPEtQ">Andrej Karpathy, “Software Is Changing (Again)” (2025)</a> · John Guerra, <a href="https://johnguerra.co/lectures/aiCoding_spring2026/02_LLMs_fundamentals/">Northeastern CS 7180</a>.</p>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>Öğrenmek için sorun</h2>
+  <p class="s">Bu konuları yapay zekâyla birlikte öğrenmek için örnek istekler (14. sunum, “Yapay zekâyla öğrenmek”):</p>
+  <div class="cols c3">
+    <div class="card"><h3>🧮 Hesabı ben yapayım</h3><p class="s">“10 mesajlık bir sohbetin mesaj uzunluklarını token olarak ver. 10. mesajda modelin toplam kaç token okuduğunu ben hesaplayayım.”</p></div>
+    <div class="card"><h3>🕵️ Uydurmayı bulayım</h3><p class="s">“Python kütüphaneleri hakkında 5 iddia yaz; ikisi uydurma olsun. Hangileri olduğunu ben bulayım, sonra nasıl doğrulanacağını konuşalım.”</p></div>
+    <div class="card"><h3>🛠️ Kim ne yapıyor?</h3><p class="s">“‘847.392 × 61.507 kaç eder?’ sorusunda perde arkasını adım adım yaz. Her adımı modelin mi, uygulamanın mı yaptığını ben söyleyeyim.”</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">10 · ARAÇLAR VE LLM OS</p>
+  <h2>3. bölümden akılda kalacaklar</h2>
+  <ul>
+    <li><em>Bağlam penceresi</em> sınırlıdır ve her mesajda yeniden ücretlendirilir; dolunca model eski mesajları göremez</li>
+    <li>Pencere büyüse de dikkat dağılır: <em>konu değiştiyse yeni sohbet</em></li>
+    <li>Bilgi bir tarihte donar; web araması güncel sayfaları pencereye ekler</li>
+    <li><em>Halüsinasyon</em> bir arıza değil, tahmin ederek çalışmanın doğal sonucudur; doğrulamak sizin işiniz</li>
+    <li>Araçlarla model hesap yapar, web'de arar, dosya okur, iş yürütür</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Sırada: bu makineyle nasıl konuşulur? → <a href="dnjk6q163m-sunum-4.html">4. bölüm</a></p>
+  <p class="decknav"><a href="hut86e0dx5-sunum-2.html">← 2. sunum: Bir LLM nasıl üretilir, nasıl çalışır?</a> · <a href="index.html">Bütün sunumlar</a> · <a href="dnjk6q163m-sunum-4.html">4. sunum: LLM ile konuşmak →</a></p>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/deck.js?v=255d8e85"></script>
+<link rel="stylesheet" href="assets/vendor/asciinema/asciinema-player.css">
+<script src="assets/vendor/asciinema/asciinema-player.min.js"></script>
+<script>
+document.querySelectorAll('.cast[data-src]').forEach(function (el) {
+  var o = el.dataset;
+  AsciinemaPlayer.create(o.src, el, {
+    cols: +o.cols || undefined, rows: +o.rows || undefined, fit: 'width', idleTimeLimit: 2,
+    poster: o.poster || 'npt:0:30', speed: +o.speed || 1, theme: 'asciinema', terminalFontFamily: "'JetBrains Mono', Consolas, monospace"
+  });
+});
+</script>
+</body>
+</html>

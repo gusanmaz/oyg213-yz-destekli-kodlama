@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. LLM nedir, nereden geldi? — ÖYG213</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/deck.css?v=469e5187">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section class="t">
+  <p class="kicker">ÖYG213 · YAPAY ZEKA DESTEKLİ YAZILIM GELİŞTİRME</p>
+  <h1>Büyük Dil Modelleri</h1>
+  <p>1. Bölüm — LLM nedir, nereden geldi, metni nasıl görür?</p>
+  <ul class="plan"><li>Tanım</li><li>Tarihçe</li><li>Token</li></ul>
+  <p class="src">Anadolu Üniversitesi · Bilişim Teknolojileri MYO · Ekim 2026 · Yön tuşlarıyla ilerleyin, <b>T</b> tema, <b>+ / −</b> yazı boyutu, <b>Esc</b> genel görünüm</p>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+<section>
+  <h2>Bu ünitenin haritası</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Nedir?</b>Tanım, tarihçe, token</div>
+    <div><span class="n">2</span><b>Nasıl çalışır?</b>Eğitim, tahmin, temperature</div>
+    <div><span class="n">3</span><b>Bellek</b>Bağlam, halüsinasyon, araçlar</div>
+    <div><span class="n">4</span><b>Konuşmak</b>Prompt, düşünen modeller</div>
+    <div><span class="n">5</span><b>İçi ve dışı</b>Açık modeller, donanım</div>
+    <div><span class="n">6</span><b>Bedeli</b>Maliyet, kullanım, riskler</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Sıra önemli: her bölüm bir öncekinin kavramlarını kullanır. Token bilinmeden bağlam penceresi, bağlam penceresi bilinmeden halüsinasyon anlaşılmaz.</p>
+</section>
+
+<section>
+  <span class="qmark">ISINMA</span>
+  <h2>Bugün bir yapay zekâya kaç soru sordunuz?</h2>
+  <div class="quiz g2" data-a="0">
+    <button>Hiç sormadım</button>
+    <button>1–5 arası</button>
+    <button>5–20 arası</button>
+    <button>Saymayı bıraktım</button>
+  </div>
+  <div class="exp">Eylül 2026 sonu itibarıyla ChatGPT'yi her hafta yaklaşık <b>1,2 milyar</b> kişi kullanıyor. Bu ünitenin sonunda, her gün kullandığınız bu aracın içinde ne olduğunu anlatabiliyor olacaksınız.</div>
+</section>
+
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Bu logo neyin logosu?</h2>
+  <img class="logo mono" src="assets/img/logo/openai.svg" alt="">
+  <div class="fragment c" style="margin-top:1em">
+    <p class="xl">OpenAI</p>
+    <p class="s">2015'te San Francisco'da kurulan şirket. Ürünü ChatGPT de aynı simgeyi kullanır; modellerinin adı GPT'dir.</p>
+  </div>
+</section>
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Peki bu?</h2>
+  <img class="logo" src="assets/img/logo/claude-color.svg" alt="">
+  <div class="fragment c" style="margin-top:1em">
+    <p class="xl">Claude</p>
+    <p class="s">Claude hem uygulamanın hem modelin adıdır. Üreten şirket: <img class="logo sm mono" style="height:1em" src="assets/img/logo/anthropic.svg" alt=""> <b>Anthropic</b> (2021'de kuruldu; kendi logosu farklıdır).</p>
+  </div>
+</section>
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Bu?</h2>
+  <img class="logo" src="assets/img/logo/gemini-color.svg" alt="">
+  <div class="fragment c" style="margin-top:1em">
+    <p class="xl">Gemini</p>
+    <p class="s">Gemini hem uygulamanın hem modelin adıdır. Üreten şirket: <img class="logo sm" style="height:1em" src="assets/img/logo/google-color.svg" alt=""> <b>Google</b>. Transformer'ı da Google icat etmişti.</p>
+  </div>
+</section>
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Bu?</h2>
+  <img class="logo" src="assets/img/logo/deepseek-color.svg" alt="">
+  <div class="fragment c" style="margin-top:1em">
+    <p class="xl">DeepSeek</p>
+    <p class="s">Şirketin de modelin de adı DeepSeek. 2023'te Çin'in Hangzhou kentinde kuruldu. Ocak 2025'te çıkardığı R1 modeli, ucuzluğu ve gücüyle sektörü şaşırttı.</p>
+  </div>
+</section>
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Bu?</h2>
+  <img class="logo" src="assets/img/logo/meta-color.svg" alt="">
+  <div class="fragment c" style="margin-top:1em">
+    <p class="xl">Meta</p>
+    <p class="s">Facebook, Instagram ve WhatsApp'ın sahibi olan şirket. Peki modelinin adı ne?</p>
+  </div>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Meta'nın modeli: <em>Llama</em></h2>
+  <div class="cols mid">
+    <figure><img style="max-height:400px" src="assets/img/llama-machu.jpg" alt="Machu Picchu'da, yeşil teraslar önünde duran beyaz-kahverengi bir lama"><figcaption>Adını aldığı hayvan: lama · <a href="https://commons.wikimedia.org/wiki/File:Llama_on_Machu_Picchu.jpg">Wikimedia Commons</a></figcaption></figure>
+    <div>
+      <p><b>LLaMA</b> = <em>L</em>arge <em>La</em>nguage Model <em>M</em>eta <em>A</em>I</p>
+      <ul class="s">
+        <li>Şubat 2023'ten beri indirilebilir (açık ağırlıklı)</li>
+        <li>Ayrı bir resmî logosu yok; Meta logosuyla anılır</li>
+        <li>Lama, açık model dünyasının gayriresmî maskotu oldu: Ollama, llama.cpp, LlamaIndex…</li>
+      </ul>
+      <figure style="margin-top:10px"><img style="max-height:150px" src="assets/img/llama-metaai.webp" alt="Parlayan mavi bir ağ küresinin yanında ışıktan yapılmış bir lama figürü"><figcaption>Meta AI'ın ürettiği “Meta AI ve Llama” görseli · Wikimedia Commons</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Zorlaşıyor…</h2>
+  <div class="cols c4 mid">
+    <div class="c"><img class="logo" style="height:110px" src="assets/img/logo/mistral-color.svg" alt=""><p class="fragment s"><b>Mistral</b><br>şirket ve model · Paris</p></div>
+    <div class="c"><img class="logo mono" style="height:110px" src="assets/img/logo/grok.svg" alt=""><p class="fragment s"><b>Grok</b><br>ürün · şirketi xAI</p></div>
+    <div class="c"><img class="logo" style="height:110px" src="assets/img/logo/qwen-color.svg" alt=""><p class="fragment s"><b>Qwen</b><br>model · şirketi Alibaba</p></div>
+    <div class="c"><img class="logo" style="height:110px" src="assets/img/logo/kimi-color.svg" alt=""><p class="fragment s"><b>Kimi</b><br>model · şirketi Moonshot AI</p></div>
+  </div>
+</section>
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Şirketin logosu ile ürünün logosu ayrıdır</h2>
+  <div class="tscroll"><table>
+    <tr><th>Şirket</th><th></th><th>Ürün / model</th><th></th></tr>
+    <tr><td><img class="logo sm mono" src="assets/img/logo/anthropic.svg" alt=""></td><td>Anthropic</td><td><img class="logo sm" src="assets/img/logo/claude-color.svg" alt=""></td><td>Claude</td></tr>
+    <tr><td><img class="logo sm" src="assets/img/logo/google-color.svg" alt=""></td><td>Google</td><td><img class="logo sm" src="assets/img/logo/gemini-color.svg" alt=""></td><td>Gemini</td></tr>
+    <tr><td><img class="logo sm mono" src="assets/img/logo/xai.svg" alt=""></td><td>xAI</td><td><img class="logo sm mono" src="assets/img/logo/grok.svg" alt=""></td><td>Grok</td></tr>
+    <tr><td><img class="logo sm" src="assets/img/logo/alibaba-color.svg" alt=""></td><td>Alibaba</td><td><img class="logo sm" src="assets/img/logo/qwen-color.svg" alt=""></td><td>Qwen</td></tr>
+    <tr><td><img class="logo sm mono" src="assets/img/logo/moonshot.svg" alt=""></td><td>Moonshot AI</td><td><img class="logo sm" src="assets/img/logo/kimi-color.svg" alt=""></td><td>Kimi</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Karıştırmak kolay: bir haberde “Anthropic” geçer, uygulamada “Claude” yazar. Anthropic şirketin, Claude ise o şirketin ürününün adıdır.</p>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <span class="qmark">BU KİM?</span>
+  <h2>Logoların arkasındaki insanlar</h2>
+  <div class="faces" style="--n:6">
+    <div><img class="face sm" src="assets/img/kisi/altman.jpg" alt="Takım elbiseli, kısa saçlı genç bir adam"><p class="fragment"><b>Sam Altman</b>OpenAI'ın yöneticisi</p></div>
+    <div><img class="face sm" src="assets/img/kisi/amodei.jpg" alt="Gözlüklü, kıvırcık saçlı, konuşma yapan bir adam"><p class="fragment"><b>Dario Amodei</b>Anthropic'in kurucu ortağı ve yöneticisi</p></div>
+    <div><img class="face sm" src="assets/img/kisi/hassabis.jpg" alt="Gözlüklü, saçsız, takım elbiseli bir adam"><p class="fragment"><b>Demis Hassabis</b>Google DeepMind'ın yöneticisi; 2024 Nobel Kimya Ödülü</p></div>
+    <div><img class="face sm" src="assets/img/kisi/zuckerberg.jpg" alt="Kıvırcık saçlı, gülümseyen genç bir adam"><p class="fragment"><b>Mark Zuckerberg</b>Meta'nın kurucusu ve yöneticisi</p></div>
+    <div><img class="face sm" src="assets/img/kisi/musk.jpg" alt="Koyu takım elbiseli bir adam"><p class="fragment"><b>Elon Musk</b>xAI'ın kurucusu (Grok)</p></div>
+    <div><img class="face sm" src="assets/img/kisi/huang.jpg" alt="Gözlüklü, kır saçlı, gülümseyen bir adam"><p class="fragment"><b>Jensen Huang</b>Nvidia'nın kurucusu ve yöneticisi</p></div>
+  </div>
+  <p class="src">Fotoğraflar: <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (Wikipedia'daki ilgili maddelerin görselleri)</p>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <span class="qmark">TUZAK SORU</span>
+  <h2>Hangisi bir LLM <u>değildir</u>?</h2>
+  <div class="quiz g2" data-a="1">
+    <button>ChatGPT</button>
+    <button>GPT-6</button>
+    <button>Claude Opus 5.5</button>
+    <button>Llama 4</button>
+  </div>
+  <div class="exp"><b>ChatGPT bir uygulamadır.</b> İçinde çalışan model GPT'dir. Uygulama; modelin üstüne arama, dosya yükleme, hafıza, kod çalıştırma gibi araçlar ekler. Bu ayrım ünite boyunca işimize yarayacak.</div>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Ürün ≠ Model</h2>
+  <div class="tscroll"><table>
+    <tr><th>Şirket</th><th>Ürün (uygulama)</th><th>Model (LLM)</th></tr>
+    <tr><td>OpenAI</td><td>ChatGPT</td><td>GPT-6 Astra, GPT-6.1 Sol, GPT-6 Luna</td></tr>
+    <tr><td>Anthropic</td><td>Claude uygulaması, Claude Code</td><td>Claude Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 4.5</td></tr>
+    <tr><td>Google</td><td>Gemini uygulaması, AI Studio</td><td>Gemini 3.8 Flash, Gemini 3.1 Pro, Gemma (açık)</td></tr>
+    <tr><td>Microsoft</td><td>Copilot</td><td>Çoğunlukla OpenAI modelleri</td></tr>
+    <tr><td>—</td><td>Cursor, Perplexity</td><td>Başka şirketlerin modellerini kiralar</td></tr>
+  </table></div>
+  <p class="src">Model adları Ekim 2026 itibarıyla. Kaynak: <a href="https://developers.openai.com/api/docs/models">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Anthropic</a>, <a href="https://ai.google.dev/gemini-api/docs/models">Google</a> model sayfaları.</p>
+</section>
+
+<section><p class="kicker">ISINMA · LOGOYU TANI</p>
+  <h2>Aynı soru, üç uygulama</h2>
+  <p class="s">“LLM nedir? Tek cümleyle, lise öğrencisine anlatır gibi açıkla.”</p>
+  <div class="cols c3">
+    <div class="card"><h3><img class="logo sm mono" src="assets/img/logo/openai.svg" alt=""> ChatGPT</h3><p class="s">“LLM (Büyük Dil Modeli), çok miktarda metin okuyarak dili öğrenen ve sorulara cevap verebilen, metin yazabilen bir yapay zekâ modelidir.”</p></div>
+    <div class="card"><h3><img class="logo sm" src="assets/img/logo/gemini-color.svg" alt=""> Gemini</h3><p class="s">“… kelimelerin birbirini takip etme ihtimalini hesaplayarak … sohbet edebilen … çok gelişmiş bir yapay zeka programıdır.”</p><figure><img src="assets/img/u1/site/sohbet-gemini-model.png" alt="Gemini'nin mesaj kutusunun sağ ucu: model adı Flash-Lite ve mikrofon simgesi."></figure></div>
+    <div class="card"><h3><img class="logo sm" src="assets/img/logo/perplexity-color.svg" alt=""> Perplexity</h3><p class="s">“… çok miktarda metinden öğrenerek insan dilini anlayıp yeni metinler yazabilen bir yapay zekâdır.”</p><figure><img src="assets/img/u1/site/sohbet-perplexity-kaynak.png" alt="Perplexity'nin Kaynaklar kutusu: üç site simgesi ve 10 kaynak."></figure></div>
+  </div>
+  <p class="s" style="margin-top:.5em">Cevaplar benzer ama aynı değil. Model adı (<i>Flash-Lite</i>) ve kaynak kutusu modelin değil, <b>uygulamanın</b> eklediği şeyler.</p>
+  <p class="src">Ekran görüntüleri: chatgpt.com, gemini.google.com, perplexity.ai; 11 Ekim 2026.</p>
+</section>
+
+<section class="t">
+  <div class="no">01</div>
+  <h1>LLM nedir?</h1>
+  <p>Üç kelime, tek fikir: sıradaki parçayı tahmin et.</p>
+</section>
+
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2><em>L</em>arge <em>L</em>anguage <em>M</em>odel</h2>
+  <p class="xl">Büyük Dil Modeli</p>
+  <p class="lead">Üç kelimeyi sondan başa doğru açalım: önce <b>model</b>, sonra <b>dil</b>, en son <b>büyük</b>.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Önce büyük resim</h2>
+  <figure class="plain"><img style="max-height:430px;border-radius:12px" src="assets/img/fig/ai-ml-dl-llm.svg" alt="İç içe dört kutu: Yapay zekâ (AI) içinde Makine öğrenmesi (ML), onun içinde Derin öğrenme (derin sinir ağları, DNN), en içte Büyük dil modelleri (LLM); her birinin kısa tanımı ve örneği yazıyor"></figure>
+  <p class="s c">Her LLM bir derin sinir ağıdır; her yapay zekâ programı LLM değildir. Bugün “yapay zekâ” denince çoğunlukla en içteki kutu kastediliyor.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">HANGİ KUTU?</span>
+  <h2>Bunlar hangi kutuya girer?</h2>
+  <div class="tscroll"><table>
+    <tr><th>Program</th><th>En dar kutu</th></tr>
+    <tr><td>ELIZA (1966): kurallarla sohbet</td><td class="fragment">Yapay zekâ <span class="en">(AI)</span>; öğrenme yok</td></tr>
+    <tr><td>Spam süzgeci: örneklerden öğrenir</td><td class="fragment">Makine öğrenmesi <span class="en">(ML)</span></td></tr>
+    <tr><td>Telefonda yüz tanıma</td><td class="fragment">Derin öğrenme <span class="en">(DL)</span></td></tr>
+    <tr><td>ChatGPT'nin içindeki GPT</td><td class="fragment">Büyük dil modeli <span class="en">(LLM)</span></td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2><em>Model</em>: dünyayı taklit eden küçük bir kopya</h2>
+  <div class="cols mid">
+    <div>
+      <ul>
+        <li>Hava durumu modeli yarının havasını <b>tahmin</b> eder.</li>
+        <li>Navigasyon varış saatini <b>tahmin</b> eder.</li>
+        <li>Dil modeli sıradaki kelimeyi <b>tahmin</b> eder.</li>
+      </ul>
+      <p class="s">Bir model gerçeğin kendisi değildir. İyi bir tahmin makinesidir; bazen yanılır.</p>
+    </div>
+    <div class="card"><p class="stat sm">tahmin ≠ bilgi</p><p>Tahmin etmek, bilmek değildir. Model yanlış bir şeyi de aynı güvenle tahmin edebilir; buna 3. bölümde “halüsinasyon” adıyla döneceğiz.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">SİZ TAHMİN EDİN</span>
+  <h2>Cümleyi tamamlayın</h2>
+  <p class="xl c" style="margin:.6em 0">“Türkiye'nin başkenti <span class="fragment" style="color:var(--accent)">Ankara</span>”</p>
+  <p class="fragment lead c">Hepiniz aynı kelimeyi söylediniz. Kimse düşünmedi bile.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">SİZ TAHMİN EDİN</span>
+  <h2>Peki bu?</h2>
+  <p class="xl c" style="margin:.6em 0">“Bugün hava çok ___”</p>
+  <div class="fragment">
+    <div class="probs" style="max-width:640px;margin:0 auto"><div class="hl" style="--v:34" data-l="güzel" data-v="%34" title="güzel: %34"><i></i></div><div style="--v:21" data-l="sıcak" data-v="%21" title="sıcak: %21"><i></i></div><div style="--v:17" data-l="soğuk" data-v="%17" title="soğuk: %17"><i></i></div><div style="--v:9" data-l="kötü" data-v="%9" title="kötü: %9"><i></i></div><div style="--v:4" data-l="rüzgârlı" data-v="%4" title="rüzgârlı: %4"><i></i></div><div style="--v:15" data-l="… diğerleri" data-v="%15" title="… diğerleri: %15"><i></i></div></div>
+    <p class="s c" style="margin-top:.8em">Tek doğru cevap yok; bir <b>olasılık dağılımı</b> var. Değerler temsilidir.</p>
+  </div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2><em>Dil</em> modeli tam olarak bunu yapar</h2>
+  <figure class="short"><img src="assets/img/cs224g-10.png" alt="Sinir ağı 'The mouse ate the' girdisinden sonraki token için olasılık tablosu üretiyor: cheese 0.20, cookie 0.12..."></figure>
+  <p class="s c">Girdi: “The mouse ate the” → Çıktı: sözlükteki <b>her</b> parça için bir olasılık.</p>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a> — <a href="https://web.stanford.edu/class/cs224g/schedule.html">Whaley &amp; Jannink</a></p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Telefonunuzda zaten bir dil modeli var</h2>
+  <div class="cols mid">
+    <figure><img style="max-height:330px" src="assets/img/jay-swiftkey.png" alt="Telefon klavyesi: 'Thou shalt' yazılmış; öneri çubuğunda 'is', 'not', 'I' kelimeleri"><figcaption>“Thou shalt” yazınca klavye üç devam öneriyor: <b>is · not · I</b> · Görsel: Jay Alammar, <a href="https://jalammar.github.io/illustrated-gpt2/">The Illustrated GPT-2</a></figcaption></figure>
+    <div>
+      <p>Klavyenin üstündeki öneri çubuğu küçük bir dil modelidir: yazdıklarınıza bakar, sıradaki kelimeyi tahmin eder.</p>
+      <p>LLM aynı işi yapar; farkı <em>ölçek</em>:</p>
+      <ul>
+        <li>Çok daha fazla metin okumuştur</li>
+        <li>Çok daha uzun bir geçmişe bakar</li>
+        <li>Tahmini art arda binlerce kez yapar</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Telefonunuzu çıkarın</h2>
+  <ol>
+    <li>Bir mesaj kutusuna <b>“Bugün okula”</b> yazın</li>
+    <li>Klavyenin önerdiği <b>ortadaki</b> kelimeye basın</li>
+    <li>Yeni öneriden yine ortadakine basın; 10 kez tekrarlayın</li>
+  </ol>
+  <p class="lead">Ortaya çıkan cümleyi yanınızdakiyle karşılaştırın. Anlamlı mı? Aynı mı?</p>
+  <p class="s">Yaptığınız şey, bir dil modelinin metin üretme biçiminin ta kendisi: her adımda sıradaki kelimeyi seç, sona ekle, tekrarla.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2><em>Büyük</em>: ne kadar büyük?</h2>
+  <div class="bars" style="--lw:9em"><div style="--v:0.07" data-l="GPT-1 (2018)" data-v="117 milyon" title="GPT-1 (2018): 117 milyon"><i></i></div><div style="--v:0.86" data-l="GPT-2 (2019)" data-v="1,5 milyar" title="GPT-2 (2019): 1,5 milyar"><i></i></div><div class="hl" style="--v:100" data-l="GPT-3 (2020)" data-v="175 milyar" title="GPT-3 (2020): 175 milyar"><i></i></div></div>
+  <p style="margin-top:1em">Bu sayılar <b>parametre</b> sayısıdır. Güncel amiral gemisi modellerin parametre sayısı açıklanmıyor; açık modellerde yüz milyarlar ile trilyon arası.</p>
+  <p class="src">Kaynak: <a href="https://arxiv.org/abs/2005.14165">OpenAI GPT-1/2/3 makaleleri</a>. Çubuklar GPT-3'e oranlıdır; GPT-1 neredeyse görünmez.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Parametre nedir?</h2>
+  <div class="cols mid">
+    <div>
+      <p>Bir ses masasındaki ayar düğmelerini düşünün.</p>
+      <ul>
+        <li>Her düğme tek bir sayı tutar</li>
+        <li>Eğitim, bu düğmeleri azar azar çevirme işidir</li>
+        <li>Amaç, modelin tahminlerinin gerçek metne benzemesidir</li>
+      </ul>
+      <p class="s">175 milyar düğmeyi kimse elle çevirmiyor. Bunu bir algoritma yapıyor; 2. bölümde göreceğiz.</p>
+    </div>
+    <div class="card hl"><p class="stat sm">175.000.000.000</p><p>GPT-3'ün düğme sayısı. Saniyede bir düğme çevirseniz <b>5.500 yıl</b> sürerdi.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Kutunun içi: sinir ağı <span class="en">(neural network)</span></h2>
+  <figure class="plain"><img style="max-height:440px;border-radius:12px" src="assets/img/fig/dnn-katmanlar.svg" alt="Altı katmanlı sinir ağı: solda 4 mavi girdi düğümü, ortada dört gri gizli katman, sağda 3 turuncu çıktı düğümü; komşu katmanlar çizgilerle tam bağlı"></figure>
+  <p class="s c">Daireler düğüm, çizgiler bağlantı. Sıra sıra dizilmiş dairelere <em>katman</em> <span class="en">(layer)</span> denir. Sayılar soldan girer, sağdan çıkar.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">SİZ HESAPLAYIN</span>
+  <h2>Tek bir düğümde ne olur?</h2>
+  <figure class="plain"><img style="max-height:400px;border-radius:12px" src="assets/img/fig/dnn-agirlik.svg" alt="Üç giriş sayısı (0,5 ; 0,8 ; 0,2), üstlerinde ağırlıklar yazan çizgilerle (çarpı 0,9 ; çarpı eksi 0,3 ; çarpı 0,4) 'topla' düğümüne bağlı; çıkan sayı 0,29"></figure>
+  <p class="s c">Çarp ve topla; hepsi bu. Çizgilerin üstündeki sayılar <em>ağırlık</em> <span class="en">(weight)</span> ya da <em>parametre</em>: her biri bir ayar düğmesi.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Son küçük adım: aktivasyon fonksiyonu <span class="en">(activation function)</span></h2>
+  <figure class="plain"><img style="max-height:390px;border-radius:12px" src="assets/img/fig/aktivasyon.svg" alt="Solda ReLU grafiği: eksi tarafta sıfır, artı tarafta aynen. Sağda üç örnek: 0,29 → 0,29 ; −0,40 → 0 ; 1,70 → 1,70"></figure>
+  <p class="s c">Her düğüm: <b>çarp, topla, kapıdan geçir.</b> En yaygın kapı ReLU: eksiyse 0, artıysa aynen. Bu küçük bükülme olmasa yüz katman, tek katmandan farksız olurdu.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Derin <span class="en">(deep)</span> = çok katman</h2>
+  <figure class="short"><img src="assets/img/jay-gpt2-sizes.png" alt="GPT-2'nin dört boyutu giderek büyüyen kutularla: 117 milyon, 345 milyon, 762 milyon, 1.542 milyon parametre"></figure>
+  <p>Aynı yapıyı çok daha fazla daireyle, üst üste onlarca <em>katman</em> <span class="en">(layer)</span> hâlinde kurarsanız buna <b>derin sinir ağı</b> denir.</p>
+  <p class="s">Şekil: aynı modelin (GPT-2) dört boyutu. Kutu büyüdükçe düğme sayısı artıyor.</p>
+  <p class="src">Görsel: Jay Alammar, <a href="https://jalammar.github.io/illustrated-gpt2/">The Illustrated GPT-2</a></p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">DÜŞÜNÜN</span>
+  <h2>Gözünüz bağlı, dağda en alçak noktayı arıyorsunuz. Ne yaparsınız?</h2>
+  <div class="cols mid fragment">
+    <figure class="short"><img src="assets/img/gradient-descent.gif" alt="Dalgalı turuncu bir yüzeyde siyah noktalar tepelerden çukurlara doğru adım adım iniyor"><figcaption>Wikimedia Commons</figcaption></figure>
+    <div>
+      <p>Ayağınızla eğimi yoklar, aşağı doğru <b>küçük bir adım</b> atarsınız. Tekrar yoklarsınız.</p>
+      <p class="s">Bu benzetmede arazinin yüksekliği modelin hatasıdır; bulunduğunuz yer de düğmelerin o anki ayarı. En alçak nokta, hatanın en az olduğu ayardır.</p>
+      <p>Bu yöntemin adı <em>gradyan inişi</em> <span class="en">(gradient descent)</span>.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Eğitim <span class="en">(training)</span>: düğmeleri azar azar çevirmek</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Göster</b>“Türkiye'nin başkenti ___”</div>
+    <div><span class="n">2</span><b>Tahmin</b>Model: “Paris” (düğmeler henüz rastgele)</div>
+    <div><span class="n">3</span><b>Ölç</b>Doğru cevap “Ankara”. Tahmin ne kadar yanlış?</div>
+    <div><span class="n">4</span><b>Çevir</b>Her düğmeyi, hatayı azaltacak yöne çok az çevir</div>
+  </div>
+  <p class="xl c" style="margin-top:.6em">↻ Milyarlarca kez</p>
+  <p class="s c">Kimse 175 milyar düğmeyi elle ayarlamıyor.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Eğitimden önce, eğitimden sonra</h2>
+  <figure class="plain"><img style="max-height:420px;border-radius:12px" src="assets/img/fig/dnn-egitim.svg" alt="Aynı ağ iki kez: solda eğitimden önce 'Türkiye'nin başkenti' için olasılıklar rastgele (mavi %31, koşmak %27, Paris %22, Ankara %2); sağda eğitimden sonra Ankara %88"></figure>
+  <p class="s c">Ağın yapısı aynı. Değişen yalnızca çizgilerin üstündeki sayılar.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Sinir ağından dil modeline</h2>
+  <figure class="plain"><img style="max-height:440px;border-radius:12px" src="assets/img/fig/dnn-llm.svg" alt="Dört adım: metin beş tokena bölünür; her token bir sayı listesine dönüşür; sayılar çok katmanlı sinir ağından geçer; çıkışta olasılıklar: Ankara %88, neresidir %6, İstanbul %3"></figure>
+  <p class="s c">“Sıradaki kelimeyi tahmin eden program” ile “milyarlarca düğmeli sinir ağı” aynı şey: biri ne yaptığını, diğeri neyden yapıldığını söyler.</p>
+  <p class="src">Token bölünmesi ve numaralar gerçek (<a href="https://tiktokenizer.vercel.app/">o200k_base</a>); olasılıklar temsili.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Özetle…</h2>
+  <figure><img style="max-height:440px" src="assets/img/xkcd/1838.png" alt="xkcd karikatürü: Bu sizin makine öğrenmesi sisteminiz mi? Evet, veriyi şu lineer cebir yığınına döküyorsun, cevapları öbür taraftan topluyorsun. Ya cevaplar yanlışsa? Doğru görünene kadar yığını karıştırıyorsun."></figure>
+  <p class="s c">“Ya cevaplar yanlışsa?” — “Doğru görünene kadar yığını karıştırıyorsun.”</p>
+  <p class="src">Randall Munroe, <a href="https://xkcd.com/1838/">xkcd 1838: Machine Learning</a></p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Sinir ağları, çizimlerle (19 dk)</h2>
+  <div class="yt" data-id="aircAruvnKk"></div>
+  <p class="src">3Blue1Brown, <a href="https://www.youtube.com/watch?v=aircAruvnKk">“But what is a neural network?”</a> · devamı: <a href="https://www.youtube.com/watch?v=IHZwWFHWa-w">“Gradient descent, how neural networks learn”</a></p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <span class="qmark">BU KİM?</span>
+  <h2>Bu ünitede adını sık duyacaksınız</h2>
+  <div class="cols mid">
+    <img class="face lg" src="assets/img/kisi/karpathy.png" alt="Kürsüde, dizüstü bilgisayarının başında gülümseyen genç bir adam">
+    <div class="fragment">
+      <p class="xl">Andrej Karpathy</p>
+      <ul class="s">
+        <li>OpenAI'ın kurucu ekibinden araştırmacı</li>
+        <li>Tesla'da otonom sürüş yapay zekâsının eski yöneticisi</li>
+        <li>Bu konuları en iyi anlatan eğitmenlerden; videoları ücretsiz</li>
+        <li>“Vibe coding” terimini ortaya atan kişi (2025)</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Fotoğraf: <a href="https://commons.wikimedia.org/wiki/File:Andrej_Karpathy,_OpenAI.png">Wikimedia Commons</a> · videoları: <a href="https://karpathy.ai/llm-course.html">karpathy.ai/llm-course</a></p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Bir LLM aslında iki dosyadır</h2>
+  <div class="cols mid">
+    <div class="card"><h3>1 · Parametre dosyası</h3><p>İçinde yalnızca sayılar olan, yüzlerce gigabaytlık bir dosya. Modelin bütün “bilgisi” buradadır.</p></div>
+    <div class="card"><h3>2 · Çalıştırma kodu</h3><p>Birkaç yüz satırlık küçük bir program. Bu sayıları çarpıp toplayarak sıradaki parçayı üretir.</p></div>
+  </div>
+  <blockquote style="margin-top:1em">İnternetin kayıplı sıkıştırılmış bir kopyası gibi düşünün: zip dosyası, ama açınca aslının tıpatıp aynısı çıkmıyor.<cite>Andrej Karpathy, “Intro to Large Language Models” (2023) — serbest çeviri</cite></blockquote>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>Tek cümleyle</h2>
+  <p class="xl">LLM, çok büyük miktarda metinden öğrenerek <em>sıradaki parçayı tahmin eden</em> ve bunu art arda yaparak metin üreten bir sinir ağıdır.</p>
+  <p class="s" style="margin-top:1em">Soru cevaplamak, kod yazmak, çeviri yapmak: hepsi bu tek becerinin yan ürünü.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>LLM ne <u>değildir</u>?</h2>
+  <div class="cols c4">
+    <div class="card bad"><h3>Veritabanı</h3><p class="s">Bilgiyi satır satır saklamaz; kalıpları saklar.</p></div>
+    <div class="card bad"><h3>Arama motoru</h3><p class="s">Kendi başına internete bakmaz.</p></div>
+    <div class="card bad"><h3>Hesap makinesi</h3><p class="s">Sayıyı hesaplamaz, tahmin eder.</p></div>
+    <div class="card bad"><h3>Kişi</h3><p class="s">Niyeti ve duygusu yoktur. Özel bir ayar yoksa bir sohbetten diğerine sizi hatırlamaz.</p></div>
+  </div>
+  <p class="lead" style="margin-top:.9em">Bugünkü uygulamalar bu eksikleri <b>araçlarla</b> kapatır. Modelin kendisi hâlâ bir tahmin makinesidir.</p>
+</section>
+
+<section><p class="kicker">01 · LLM NEDİR?</p>
+  <h2>8 dakikada özet</h2>
+  <div class="yt" data-id="LPZh9BOjkQs"></div>
+  <p class="src">3Blue1Brown, “Large Language Models explained briefly” — <a href="https://www.youtube.com/watch?v=LPZh9BOjkQs">youtube.com/watch?v=LPZh9BOjkQs</a> · Türkçe altyazı açılabilir.</p>
+</section>
+
+<section class="t">
+  <div class="no">02</div>
+  <h1>Tarihçe</h1>
+  <p>Fikir 70 yıllık; asıl sıçrama son birkaç yılda oldu.</p>
+</section>
+
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>ChatGPT ne zaman yayımlandı?</h2>
+  <div class="quiz g2" data-a="3">
+    <button>Mart 2019</button>
+    <button>Haziran 2020</button>
+    <button>Kasım 2022</button>
+    <button>Mart 2023</button>
+  </div>
+  <div class="exp"><b>30 Kasım 2022.</b> Henüz dört yıl olmadı. Beş günde 1 milyon, iki ayda 100 milyon kullanıcıya ulaştı.</div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">BU KİM?</span>
+  <h2>1950: “Makineler düşünebilir mi?”</h2>
+  <div class="cols mid">
+    <img class="face lg" src="assets/img/kisi/turing.jpg" alt="Takım elbiseli, saçları yana taranmış genç bir adamın siyah beyaz portresi">
+    <div class="fragment">
+      <p class="xl">Alan Turing</p>
+      <p class="s">İngiliz matematikçi (1912–1954). Modern bilgisayar biliminin kurucularından; İkinci Dünya Savaşı'nda Alman şifrelerinin kırılmasında rol aldı.</p>
+      <p class="s"><em>Turing testi:</em> yazışarak konuştuğunuz karşı tarafın insan mı makine mi olduğunu ayırt edemiyorsanız, o makineye “düşünüyor” denebilir mi?</p>
+    </div>
+  </div>
+  <p class="src">Fotoğraf: <a href="https://commons.wikimedia.org/wiki/File:Alan_turing_header.jpg">Wikimedia Commons</a></p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>1966: ELIZA</h2>
+  <div class="cols w64 mid">
+    <figure><img src="assets/img/eliza.png" alt="ELIZA programının terminalde bir kullanıcıyla sohbeti"><figcaption>ELIZA sohbeti · Wikimedia Commons, kamu malı</figcaption></figure>
+    <div>
+      <p>MIT'de Joseph Weizenbaum'un yazdığı, ilk sohbet programlarından biri.</p>
+      <ul>
+        <li>Yazılanı anlamıyordu</li>
+        <li>Cümlenizdeki bir kelimeyi alıp soruya çeviriyordu</li>
+        <li>Yine de insanlar ona içini döktü</li>
+      </ul>
+      <p class="s">İnsanın makineye anlam yükleme eğilimine bugün hâlâ <b>ELIZA etkisi</b> deniyor.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>ELIZA nasıl “konuşuyordu”?</h2>
+  <div class="cols mid">
+    <div class="tscroll"><table>
+      <tr><th>Cümlede şu varsa</th><th>Şunu söyle</th></tr>
+      <tr><td>“annem”, “babam”</td><td>“Bana ailenizden bahsedin.”</td></tr>
+      <tr><td>“Ben … hissediyorum”</td><td>“Neden … hissediyorsunuz?”</td></tr>
+      <tr><td>hiçbiri</td><td>“Devam edin.”</td></tr>
+    </table></div>
+    <div>
+      <img class="face sm" style="float:right;margin:0 0 6px 12px" src="assets/img/kisi/weizenbaum.jpg" alt="Gözlüklü, bıyıklı, yaşlı bir adamın siyah beyaz fotoğrafı: Joseph Weizenbaum">
+      <p>Program birkaç yüz satırlık kuraldan ibaretti. Yazılanı anlamıyor, yeni bir şey de öğrenmiyordu.</p>
+      <p class="s">Weizenbaum'un sekreteri, programla konuşurken ondan odadan çıkmasını istedi. Weizenbaum bundan o kadar rahatsız oldu ki ömrünün kalanında yapay zekâyı eleştirdi.</p>
+      <p>Akıcı konuşan bir makinenin bizi anladığını sanmamıza <em>ELIZA etkisi</em> denir.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>1997: bilgisayar, satrançta dünya şampiyonunu yendi</h2>
+  <div class="cols mid">
+    <figure><img style="max-height:360px" src="assets/img/deep-blue.jpg" alt="Müzede sergilenen insan boyunda siyah bilgisayar kabini: IBM Deep Blue"><figcaption>Deep Blue · <a href="https://commons.wikimedia.org/wiki/File:Deep_Blue.jpg">Wikimedia Commons</a>, CC BY 2.0</figcaption></figure>
+    <div>
+      <img class="face sm" style="float:right;margin:0 0 6px 12px" src="assets/img/kisi/kasparov.jpg" alt="Takım elbiseli, kır saçlı bir adam: Garry Kasparov">
+      <p><b>Garry Kasparov:</b> 1985'ten 2000'e kadar dünya satranç şampiyonu. Pek çok kişiye göre tarihin en iyi oyuncusu.</p>
+      <p><b>Deep Blue:</b> IBM şirketinin yalnızca satranç oynamak için yaptığı bilgisayar.</p>
+      <p>Mayıs 1997'de altı oyunluk bir maç yaptılar. Maçı <em>Deep Blue kazandı</em>: 3,5'e 2,5.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>Kasparov'u yenen bu bilgisayar bir cümle kurabiliyor muydu?</h2>
+  <div class="quiz g2" data-a="2">
+    <button>Evet, o kadar zekiyse konuşur da</button>
+    <button>Hayır, tek kelime bile</button>
+  </div>
+  <div class="exp">
+    <p><b>Hayır.</b> Deep Blue “zeki” değildi ve hiçbir şey öğrenmiyordu. Her hamleden önce saniyede 200 milyon olası hamleyi tek tek deniyor, en iyi sonucu vereni seçiyordu.</p>
+    <p>Düşünmek yerine bütün olasılıkları hızla denemeye <em>kaba kuvvet</em> <span class="en">(brute force)</span> denir. Satrançta işe yarar; dilde yaramaz, çünkü kurulabilecek cümlelerin sayısı sonsuzdur.</p>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">TARTIŞIN</span><button class="timer" data-s="120"></button>
+  <h2>2012: “Go’da bilgisayarlar hâlâ en iyi insanlara yeniliyor”</h2>
+  <div class="cols mid">
+    <figure><img style="max-height:400px" src="assets/img/u2/xkcd/1002.png" alt="xkcd çizelgesi: bilgisayarlar için oyunların zorluğu. Go, “bilgisayarlar hâlâ en iyi insanlara yeniliyor” bölgesinde"></figure>
+    <div><p>Bu çizelge 2012’den. Satranç yukarıda, Go aşağıda.</p><p class="s">Dört yıl sonra <b>AlphaGo</b> dünya düzeyinde bir Go oyuncusunu yendi.</p><p>Bugün hangi “bilgisayar bunu asla yapamaz” cümlesine şüpheyle bakardınız?</p></div>
+  </div>
+  <p class="src"><a href="https://xkcd.com/1002/">xkcd 1002: Game AIs</a>, CC BY-NC 2.5</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2012: ekran kartları sahneye çıkıyor</h2>
+  <div class="cols mid">
+    <div>
+      <p>Fotoğraftaki nesneyi tanıma yarışması (ImageNet):</p>
+      <div class="bars" style="--lw:9em"><div class="dim" style="--v:26" data-l="En yakın rakip" data-v="%26 hata" title="En yakın rakip: %26 hata"><i></i></div><div class="hl" style="--v:15" data-l="AlexNet" data-v="%15 hata" title="AlexNet: %15 hata"><i></i></div></div>
+      <p class="s" style="margin-top:.8em">AlexNet derin bir sinir ağıydı ve oyun bilgisayarlarındaki iki <em>ekran kartında</em> <span class="en">(GPU)</span> eğitilmişti.</p>
+    </div>
+    <div class="card hl"><h3>Neden ekran kartı?</h3><p class="s">Oyunda milyonlarca pikseli <b>aynı anda</b> hesaplamak için tasarlandı. Sinir ağı eğitimi de aynı türden bir iştir: çok sayıda basit çarpma işleminin aynı anda yapılması gerekir.</p><p class="s">O günden beri yapay zekâ modelleri ekran kartlarında eğitiliyor. Bu kartların en büyük üreticisi Nvidia da bu sayede dünyanın en değerli şirketlerinden biri oldu.</p></div>
+  </div>
+  <p class="src">Krizhevsky, Sutskever, Hinton, <a href="https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html">“ImageNet Classification with Deep Convolutional Neural Networks”</a> (2012)</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">BU KİM?</span>
+  <h2>Derin öğrenmenin arkasındaki isimler</h2>
+  <div class="faces" style="--n:5">
+    <div><img class="face sm" src="assets/img/kisi/hinton.jpg" alt="Elini çenesine dayamış, beyaz saçlı yaşlı bir adam"><p class="fragment"><b>Geoffrey Hinton</b>Sinir ağlarının öncüsü; AlexNet ekibinin hocası. 2024 Nobel Fizik Ödülü</p></div>
+    <div><img class="face sm" src="assets/img/kisi/sutskever.jpg" alt="Sahnede koltukta oturan takım elbiseli bir adam"><p class="fragment"><b>Ilya Sutskever</b>AlexNet'in ortak yazarı; sonra OpenAI'ın kurucu ortağı ve baş bilimcisi</p></div>
+    <div><img class="face sm" src="assets/img/kisi/feifei.jpg" alt="Kürsüde konuşma yapan bir kadın"><p class="fragment"><b>Fei-Fei Li</b>Yarışmanın dayandığı ImageNet fotoğraf arşivini kurdu</p></div>
+    <div><img class="face sm" src="assets/img/kisi/lecun.jpg" alt="Siyah çerçeveli gözlüklü, gülümseyen bir adam"><p class="fragment"><b>Yann LeCun</b>Görüntü tanıyan sinir ağlarının öncüsü; uzun yıllar Meta'nın baş bilimcisi</p></div>
+    <div><img class="face sm" src="assets/img/kisi/bengio.jpg" alt="Kır saçlı ve sakallı, gülümseyen bir adam"><p class="fragment"><b>Yoshua Bengio</b>Hinton ve LeCun ile 2018 Turing Ödülü'nü paylaştı</p></div>
+  </div>
+  <p class="s c" style="margin-top:.6em">AlexNet'in üç yazarı: Alex Krizhevsky, Ilya Sutskever ve hocaları Geoffrey Hinton. Turing Ödülü, bilgisayar biliminin Nobel'i sayılır.</p>
+  <p class="src">Fotoğraflar: <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (Wikipedia'daki ilgili maddelerin görselleri)</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>Uzun bekleyiş</h2>
+  <ul class="tl">
+    <li><b>1950</b> Alan Turing: “Makineler düşünebilir mi?”</li>
+    <li><b>1966</b> ELIZA: kural tabanlı sohbet</li>
+    <li><b>1997</b> Deep Blue satrançta Kasparov'u yener; ama tek cümle kuramaz</li>
+    <li><b>2012</b> AlexNet: derin sinir ağları görüntü tanımada büyük fark atar; ekran kartları önem kazanır</li>
+    <li><b>2013</b> word2vec: kelimeler sayıya dönüşür</li>
+    <li><b>2017</b> Transformer: “Attention Is All You Need”</li>
+  </ul>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2013: kelimeler koordinat olur</h2>
+  <div class="cols mid">
+    <figure class="short"><img src="assets/img/kelime-vektor.jpg" alt="King, Man, Queen, Woman kelimelerinin iki boyutlu uzayda paralel oklarla gösterimi"><figcaption>Wikimedia Commons · “Word vector illustration”</figcaption></figure>
+    <div>
+      <img class="face sm" style="float:right;margin:0 0 6px 12px" src="assets/img/kisi/mikolov.jpg" alt="Uzun saçlı genç bir adam: Tomáš Mikolov">
+      <p class="xl">kral − erkek + kadın ≈ kraliçe</p>
+      <p class="s">Yöntemi geliştiren: Tomáš Mikolov ve Google'daki ekibi.</p>
+      <p>Her kelimeye bir sayı listesi verilir; bu listeye <em>embedding</em> denir. Anlamca yakın kelimelerin sayıları da birbirine yakındır.</p>
+      <p class="s">Bugünkü modellerde her parça için binlerce sayıdan oluşan bir liste tutulur.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>Kelimelerle toplama çıkarma: kendiniz görün</h2>
+  <figure><img style="max-height:400px" src="assets/img/ss-word2viz.png" alt="word2viz sitesi: yatay eksen she'den he'ye, dikey eksen woman'dan queen'e. aunt–uncle, niece–nephew, mother–father, queen–king gibi kelime çiftleri birbirine paralel çizgilerle bağlanmış"></figure>
+  <p class="s c">Yatay eksen: “she” (kadın) → “he” (erkek). Her çizgi bir çifti bağlıyor: teyze–amca, kraliçe–kral… Çizgiler paralel: “cinsiyet” farkı hep aynı yönde. Kendi kelime çiftinizi ekleyebilirsiniz.</p>
+  <p class="src"><a href="https://lamyiowce.github.io/word2viz/">lamyiowce.github.io/word2viz</a> · hesap makinesi gibi denemek için: <a href="https://turbomaze.github.io/word2vecjson/">Word to Vec JS Demo</a> · nokta bulutu: <a href="https://projector.tensorflow.org/">Embedding Projector</a></p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>“computer” kelimesinin en yakın komşuları hangileri?</h2>
+  <div class="cols w64 mid">
+    <figure><video style="max-height:400px" src="assets/img/u1/demo/embedding-projector.mp4" poster="assets/img/u1/demo/embedding-projector-poster.jpg" controls muted loop playsinline preload="none" aria-label="Embedding Projector: on bin kelimelik nokta bulutu; computer aranıp seçiliyor, en yakın 100 komşu turuncuya boyanıyor ve sağda uzaklıklarıyla listeleniyor; sonra yalnızca bu komşular bırakılıyor"></video></figure>
+    <div>
+      <p class="disc-q">10 bin İngilizce kelimelik word2vec haritasında <i>computer</i> (bilgisayar) kelimesine en yakın beş kelime sizce hangileri? Videoyu oynatmadan tahmin edin.</p>
+      <div class="views fragment"><b>Sırasıyla:</b> computers · computing · software · hardware · pc. Kimse modele “yazılım bilgisayarla ilgilidir” demedi; kelimelerin metinlerde yan yana geçmesinden öğrenildi.</div>
+    </div>
+  </div>
+  <p class="src">Embedding Projector, <a href="https://projector.tensorflow.org/">projector.tensorflow.org</a> · kayıt: 11 Ekim 2026 · her kelime 200 sayılık bir liste; ekrandaki üç boyut onun sığdırılmış gölgesi</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">SINIFTA OYNAYIN</span>
+  <h2>Semantle Türkçe: gizli kelimeyi anlamından bulun</h2>
+  <div class="cols mid">
+    <figure><img style="max-height:400px" src="assets/img/ss-semantle-tr.png" alt="Semantle Türkçe sitesinin açılış ekranı: 'Gizli Sözcüğü Bul' başlıklı kural açıklaması; tahminlerin gizli sözcüğe anlamca yakınlığının Word2Vec ile hesaplandığı yazıyor"></figure>
+    <div>
+      <ol>
+        <li>Bir kelime tahmin edin</li>
+        <li>Oyun, tahmininizin gizli kelimeye <b>anlamca</b> ne kadar yakın olduğunu puanla söyler</li>
+        <li>Puan arttıkça doğru yöndesiniz</li>
+      </ol>
+      <p class="s">Puanı hesaplayan şey, az önce gördüğümüz kelime sayılarıdır (word2vec). İngilizce benzerleri: <a href="https://contexto.me/">Contexto</a>, <a href="https://research.google.com/semantris/">Semantris</a> (hızlı oyun)</p>
+    </div>
+  </div>
+  <p class="src"><a href="https://semantle.ozanalpay.com/">semantle.ozanalpay.com</a> · her gün yeni bir kelime</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2017: her şeyi değiştiren makale</h2>
+  <div class="cols w46 mid">
+    <figure><img src="assets/img/transformer-mimari.png" alt="Transformer mimarisi şeması: kodlayıcı ve kod çözücü blokları"><figcaption>Vaswani ve ark., 2017 · Şekil 1</figcaption></figure>
+    <div>
+      <p class="xl">“Attention Is All You Need”</p>
+      <ul>
+        <li>Google'dan 8 araştırmacı</li>
+        <li>Amaç: daha iyi makine çevirisi</li>
+        <li>Fikir: her kelime, cümledeki <b>tüm</b> diğer kelimelere aynı anda baksın</li>
+        <li>Sonuç: ekran kartlarında hızla eğitilebilen ve uzun metinde bağlamı kaybetmeyen bir tasarım</li>
+      </ul>
+      <p class="s">GPT'deki <b>T</b> harfi: Transformer.</p>
+    </div>
+  </div>
+  <p class="src"><a href="https://arxiv.org/abs/1706.03762">arxiv.org/abs/1706.03762</a></p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2018–2020: “daha büyüğünü yap” dönemi</h2>
+  <ul class="tl">
+    <li><b>2018</b> GPT-1 ve BERT: modeli önce bol miktarda ham metinle eğitme, sonra belirli bir işe uyarlama fikri</li>
+    <li><b>2019</b> GPT-2: OpenAI “kötüye kullanılabilir” diyerek tam modeli aylarca yayımlamadı</li>
+    <li><b>2020</b> GPT-3: 175 milyar parametre; birkaç örnek gösterince yeni iş öğreniyor</li>
+    <li><b>2021</b> GitHub Copilot: ilk yaygın yapay zekâ kod yardımcısı</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Keşif: mimariyi değiştirmeden yalnızca büyütmek bile yeni yetenekler doğuruyor.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>30 Kasım 2022: ChatGPT</h2>
+  <p>100 milyon kullanıcıya ulaşma süresi</p>
+  <div class="bars" style="--lw:8em"><div style="--v:100" data-l="Instagram" data-v="30 ay" title="Instagram: 30 ay"><i></i></div><div style="--v:30" data-l="TikTok" data-v="9 ay" title="TikTok: 9 ay"><i></i></div><div class="hl" style="--v:6.7" data-l="ChatGPT" data-v="2 ay" title="ChatGPT: 2 ay"><i></i></div></div>
+  <p class="lead" style="margin-top:1em">Teknoloji yeni değildi (GPT-3.5). Yeni olan <em>arayüzdü</em>: bir sohbet kutusu.</p>
+  <p class="src">Kaynak: <a href="https://www.reuters.com/technology/chatgpt-sets-record-fastest-growing-user-base-analyst-note-2023-02-01/">UBS / Similarweb analizi, Reuters, Şubat 2023</a>.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2023–2024: yarış başlıyor</h2>
+  <ul class="tl">
+    <li><b>2023 Şubat</b> Meta, Llama'yı yayımlar: herkesin indirebildiği modeller dönemi başlar</li>
+    <li><b>2023 Mart</b> GPT-4 ve Claude: avukatlık ve tıp sınavlarını geçen modeller</li>
+    <li><b>2024 Mayıs</b> GPT-4o: metin, ses ve görüntü tek modelde</li>
+    <li><b>2024 Eylül</b> o1: cevap vermeden önce “düşünen” ilk yaygın model</li>
+    <li><b>2024</b> Bağlam penceresi 1 milyon tokena çıkar (Gemini 1.5)</li>
+  </ul>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>İlk LLM'lerin soy ağacı</h2>
+  <figure class="tall"><img src="assets/img/cs224g-12.png" alt="Word2Vec'ten (2013) Mixtral'e (2024) erken LLM'lerin zaman çizelgesi; her modelin getirdiği yenilik etiketlenmiş"></figure>
+  <p class="src">Görsel: <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a> — <a href="https://web.stanford.edu/class/cs224g/schedule.html">Whaley &amp; Jannink</a>. Parantez içi: parametre sayısı.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>2025: DeepSeek şoku ve ajanlar</h2>
+  <div class="cols mid">
+    <div>
+      <ul class="tl">
+        <li><b>Ocak</b> DeepSeek R1: Çin'den, herkesin indirebildiği ve cevaptan önce “düşünen” bir model</li>
+        <li><b>Şubat</b> Claude Code: terminalde çalışan kodlama ajanı; “vibe coding” terimi doğar</li>
+        <li><b>Ağustos</b> GPT-5</li>
+        <li><b>Yıl boyu</b> Modeller saatlerce kendi başına çalışmaya başlar</li>
+      </ul>
+    </div>
+    <div class="card hl"><p class="stat sm">≈ 589 milyar $</p><p>27 Ocak 2025'te Nvidia'nın bir günde kaybettiği piyasa değeri. Sebep: yatırımcılar, güçlü modellerin çok daha ucuza yapılabildiğini görünce pahalı çiplere talebin düşeceğinden korktu.</p></div>
+  </div>
+  <p class="src">Kaynak: <a href="https://www.cnbc.com/2025/01/27/nvidia-sheds-almost-600-billion-in-market-cap-biggest-drop-ever.html">CNBC, 27 Ocak 2025</a>.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>“Herkesin indirebildiği model” nerede durur?</h2>
+  <figure><img style="max-height:515px;width:auto" src="assets/img/u1/site/hf-deepseek-r1.png" alt="Hugging Face'te deepseek-ai/DeepSeek-R1 sayfası: 1 kurum ve model adı, 2 MIT lisansı, 3 Files and versions sekmesi, 4 geçen ay 1.119.761 indirme, 5 model boyutu 684 milyar parametre"></figure>
+  <p class="src">Hugging Face: açık modellerin paylaşıldığı site. Ekran görüntüsü: <a href="https://huggingface.co/deepseek-ai/DeepSeek-R1">huggingface.co</a>, 11 Ekim 2026.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>Bugün: Ekim 2026</h2>
+  <figure><img src="assets/img/ss-lmarena.png" alt="LMArena ana sayfası: en iyi ajanlar listesinde Claude Fable 5.1, Claude Opus 5.5, Claude Sonnet 5.5, GPT 6 Astra, GPT 6.1 Sol"></figure>
+  <p class="src">Ekran görüntüsü: <a href="https://lmarena.ai/leaderboard">lmarena.ai</a>, 5 Ekim 2026. Sıralama haftadan haftaya değişir; derse gelmeden canlı sayfaya bakın.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <span class="qmark">TARTIŞIN</span> <button class="timer" data-s="90"></button>
+  <h2>1525 puanlı model, 1507 puanlıdan daha mı iyi?</h2>
+  <div class="cols w46 mid">
+    <div class="views fragment">
+      <p><b>Rank Spread (3):</b> 2. sıradaki modelin gerçek yeri 2. ile 10. arası.</p>
+      <p><b>± hata payı (4):</b> puanlar birbirine bu paydan daha yakın.</p>
+      <p><b>Kategori (2):</b> kodlamada birinci olan, yaratıcı yazıda birinci olmayabilir.</p>
+      <p>Birkaç puanlık fark “daha iyi” demek değil; kendi işinizde deneyin.</p>
+    </div>
+    <div>
+      <figure><img style="max-height:440px;width:auto" src="assets/img/u1/site/lmarena-siralama.png" alt="LMArena Text Arena sıralaması: 1 toplam 8,7 milyon oy ve 414 model, 2 kategori listesi, 3 Rank Spread sütunu, 4 Score ve hata payı, 5 Votes sütunu"></figure>
+      <p class="src">Ekran görüntüsü: <a href="https://lmarena.ai/leaderboard/text">lmarena.ai/leaderboard/text</a>, 11 Ekim 2026.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>Dört yılda ne değişti?</h2>
+  <div class="tscroll"><table>
+    <tr><th></th><th>Kasım 2022</th><th>Ekim 2026</th></tr>
+    <tr><td>Bağlam penceresi</td><td>≈ 4 bin token</td><td>1 milyon token standart</td></tr>
+    <tr><td>Girdi türü</td><td>Yalnızca metin</td><td>Metin, görüntü, ses, video, PDF</td></tr>
+    <tr><td>Güncel bilgi</td><td>Yok</td><td>Web araması yerleşik</td></tr>
+    <tr><td>Çalışma süresi</td><td>Tek cevap</td><td>Saatlerce süren ajan görevleri</td></tr>
+    <tr><td>Haftalık kullanıcı (ChatGPT)</td><td>0</td><td>≈ 1,2 milyar</td></tr>
+  </table></div>
+  <p class="src">Kaynak: <a href="https://developers.openai.com/api/docs/models">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Anthropic</a>, <a href="https://ai.google.dev/gemini-api/docs/models">Google</a> model sayfaları; <a href="https://technologychecker.io/blog/chatgpt-statistics">kullanıcı sayısı: TechnologyChecker derlemesi, Eylül 2026</a>.</p>
+</section>
+
+<section><p class="kicker">02 · TARİHÇE</p>
+  <h2>Neden şimdi oldu?</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Veri</h3><p class="s">İnternet: milyarlarca sayfa hazır metin.</p></div>
+    <div class="card"><h3>Hesaplama</h3><p class="s">Oyun için üretilen GPU'lar, sinir ağı eğitimine çok uygun çıktı.</p></div>
+    <div class="card"><h3>Mimari</h3><p class="s">Transformer bu ikisini verimli kullanabilen ilk tasarımdı.</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Üçü de aynı on yıla denk geldi. Sinir ağı fikri 1950'lerden beri vardı; onu çalıştıracak veri ve donanım ancak şimdi hazır oldu.</p>
+</section>
+
+<section class="t">
+  <div class="no">03</div>
+  <h1>Token</h1>
+  <p>Modelin metni böldüğü parçalar. Kullanımın ölçüsü de ücreti de bunlarla hesaplanır.</p>
+</section>
+
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">SORU</span>
+  <h2>Bir LLM metni nasıl okur?</h2>
+  <div class="quiz g2" data-a="3">
+    <button>Harf harf</button>
+    <button>Kelime kelime</button>
+    <button>Kelime parçaları hâlinde</button>
+    <button>Cümle cümle</button>
+  </div>
+  <div class="exp">Model metni <b>token</b> adı verilen parçalara böler. Token bazen bir kelime, bazen bir hece, bazen tek bir harf ya da noktalama işaretidir.</div>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Kelime ≠ token</h2>
+  <p class="s">Gerçek tokenizer çıktısı. Her renkli kutu bir token.</p>
+  <p><span class="tok"><span>I</span><span> love</span><span> programming</span></span> <span class="tokn">3 kelime · 3 token</span></p>
+  <p><span class="tok"><span>Chat</span><span>GPT</span><span> halluc</span><span>inated</span><span> a</span><span> nonexistent</span><span> citation</span><span>.</span></span> <span class="tokn">5 kelime · 8 token</span></p>
+  <p><span class="tok"><span>ind</span><span>ist</span><span>ingu</span><span>ishable</span></span> <span class="tokn">1 kelime · 4 token</span></p>
+  <p class="lead" style="margin-top:.8em">Sık geçen kısa kelimeler tek token. Uzun ya da nadir kelimeler İngilizcede de parçalanır; üstelik anlamlı yerlerinden değil.</p>
+  <p class="src">OpenAI <code>o200k_base</code> tokenizer'ı (GPT-4o ve sonrası), <a href="https://github.com/openai/tiktoken">tiktoken kütüphanesiyle</a> hesaplandı.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Aynı cümle, iki dil</h2>
+  <p><span class="tok"><span>I</span><span> am</span><span> going</span><span> to</span><span> school</span><span> today</span><span>.</span></span> <span class="tokn">6 kelime · 7 token</span></p>
+  <p><span class="tok"><span>Bug</span><span>ün</span><span> ok</span><span>ula</span><span> gid</span><span>iyorum</span><span>.</span></span> <span class="tokn">3 kelime · 7 token</span></p>
+  <p style="margin-top:.6em"><span class="tok"><span>Hello</span><span>,</span><span> how</span><span> are</span><span> you</span><span> today</span><span>?</span></span> <span class="tokn">5 kelime · 7 token</span></p>
+  <p><span class="tok"><span>Mer</span><span>haba</span><span>,</span><span> bugün</span><span> nas</span><span>ı</span><span>ls</span><span>ın</span><span>?</span></span> <span class="tokn">3 kelime · 9 token</span></p>
+  <p class="lead" style="margin-top:.8em">Türkçe az kelimeyle çok şey söyler; ama her kelime daha çok parçaya bölünür.</p>
+  <p class="src">Kendiniz deneyin: <a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a> · <a href="https://platform.openai.com/tokenizer">platform.openai.com/tokenizer</a> · <a href="https://huggingface.co/spaces/Xenova/the-tokenizer-playground">Hugging Face tokenizer playground</a> (farklı modellerin tokenizer'ları)</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>Bu cümle kaç token?</h2>
+  <p class="lead c">Yapay zekâ, yazılım geliştirmeyi değiştiriyor.</p>
+  <div class="cols w46 mid">
+    <div>
+      <div class="quiz g2" data-a="3">
+        <button>4</button>
+        <button>7</button>
+        <button>14</button>
+        <button>20</button>
+      </div>
+      <div class="exp"><b>14 token.</b> İngilizcesi (<i>Artificial intelligence is changing software development.</i>) 7 token. Türkçe kelimeler üçer parçaya bölünüyor: <span class="tok"><span>gelişt</span><span>irm</span><span>eyi</span></span> <span class="tok"><span>değiş</span><span>tir</span><span>iyor</span></span></div>
+    </div>
+    <div>
+      <figure><video style="max-height:340px" src="assets/img/u1/demo/tiktokenizer-tr-en.mp4" poster="assets/img/u1/demo/tiktokenizer-tr-en-poster0.jpg" controls muted loop playsinline preload="none" aria-label="Tiktokenizer: Türkçe cümle harf harf yazılıyor, token sayısı 14'e çıkıyor; silinip İngilizcesi yazılıyor, sayı 7"></video></figure>
+      <p class="src">Token sayısı videonun sağ üstünde. Tiktokenizer, <code>o200k_base</code> (GPT-4o ve sonrası): <a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a> · kayıt: 11 Ekim 2026</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Tokenizer'ı canlı görün</h2>
+  <figure><img src="assets/img/ss-tiktokenizer.png" alt="Tiktokenizer sitesi: solda yazılan cümleler, sağda aynı metin renkli tokenlara bölünmüş ve altında token numaraları; toplam 65 token"></figure>
+  <p class="src">Ekran görüntüsü: <a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a> · sağ altta tokenların numaraları: model yalnızca bunları görür.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Türkçe neden daha çok token harcar?</h2>
+  <p><span class="tok"><span>ev</span><span>ler</span><span>imiz</span><span>dek</span><span>iler</span><span>den</span></span> <span class="tokn">6 token</span></p>
+  <p><span class="tok"><span>from</span><span> those</span><span> in</span><span> our</span><span> houses</span></span> <span class="tokn">5 kelime, 5 token</span></p>
+  <p style="margin-top:.8em">Türkçe <em>sondan eklemeli</em>: tek kelimeye bir cümlelik anlam sığar. Tokenizer İngilizce ağırlıklı metinle eğitildiği için Türkçe ekleri tanımaz, kelimeyi parçalar.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>Bu kelime kaç token?</h2>
+  <p class="xl c" style="margin:.5em 0">Çekoslovakyalılaştıramadıklarımızdan mısınız?</p>
+  <div class="fragment">
+    <p><span class="tok"><span>Ç</span><span>ek</span><span>os</span><span>lov</span><span>ak</span><span>yal</span><span>ı</span><span>la</span><span>şt</span><span>ı</span><span>ram</span><span>ad</span><span>ık</span><span>larımız</span><span>dan</span><span> m</span><span>ıs</span><span>ınız</span><span>?</span></span></p>
+    <p class="c"><span class="stat sm">19 token</span></p>
+  </div>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Türkçe yazmak kaç kat pahalı?</h2>
+  <p class="s">Aynı 2.009 cümle, İngilizcesine göre kaç kat token</p>
+  <div class="bars" style="--lw:10em"><div style="--v:63" data-l="Gemma 2" data-v="×1,40" title="Gemma 2: ×1,40"><i></i></div><div style="--v:63" data-l="Llama 3.1" data-v="×1,40" title="Llama 3.1: ×1,40"><i></i></div><div style="--v:65" data-l="GPT-4o (o200k)" data-v="×1,43" title="GPT-4o (o200k): ×1,43"><i></i></div><div style="--v:73" data-l="Qwen 2.5" data-v="×1,62" title="Qwen 2.5: ×1,62"><i></i></div><div style="--v:92" data-l="DeepSeek V3" data-v="×2,03" title="DeepSeek V3: ×2,03"><i></i></div><div class="hl" style="--v:100" data-l="Mistral v3" data-v="×2,21" title="Mistral v3: ×2,21"><i></i></div></div>
+  <p class="lead" style="margin-top:.8em">“Türkçe 3 kat pahalı” söylentisi doğru değil; yaygın modellerde yaklaşık <b>1,4 kat</b>.</p>
+  <p class="src">Kaynak: M. T. Şahin, <a href="https://github.com/mtalhasahin/token-toll">token-toll</a> ölçümü.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Pratik kural</h2>
+  <div class="cols c3">
+    <div class="card"><p class="stat sm">≈ 4</p><p>karakter = 1 token<br><span class="s">(İngilizce)</span></p></div>
+    <div class="card"><p class="stat sm">≈ 750</p><p>kelime = 1.000 token<br><span class="s">(İngilizce)</span></p></div>
+    <div class="card hl"><p class="stat sm">≈ 500</p><p>kelime = 1.000 token<br><span class="s">(Türkçe, kabaca)</span></p></div>
+  </div>
+  <p class="s" style="margin-top:1em">1 milyon token ≈ 2.500 sayfa İngilizce metin. Kesin sayı için metni tokenizer'a yapıştırın.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Neden harf ya da kelime değil?</h2>
+  <p class="s">Modelin bir <em>sözlüğü</em> <span class="en">(vocabulary)</span> var: tanıdığı parçaların listesi. Yalnızca listedeki parçaları okuyup yazabilir. Listeye ne koymalı?</p>
+  <div class="tscroll"><table>
+    <tr><th>Yöntem</th><th>“evlerimizdekilerden”</th><th>Sorun</th></tr>
+    <tr><td><b>Harf harf</b></td><td>19 parça</td><td>Her metin çok uzar; model yavaşlar</td></tr>
+    <tr><td><b>Kelime kelime</b></td><td>1 parça</td><td>ev, evler, evlerim, evlerimiz… hepsi listeye sığmaz; listede olmayan kelimeyi model <b>okuyamaz</b></td></tr>
+    <tr><td><b>Token</b></td><td><span class="tok"><span>ev</span><span>ler</span><span>imiz</span><span>dek</span><span>iler</span><span>den</span></span><br>6 parça</td><td>Yok: model kelimeyi hiç görmemiş olsa da parçalarını tanır</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.5em">Güncel modellerin listesinde yaklaşık 100–200 bin parça var.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">KLASİK</span>
+  <h2>“strawberry” kelimesinde kaç tane <em>r</em> var?</h2>
+  <div class="quiz g2" data-a="3">
+    <button>1</button>
+    <button>2</button>
+    <button>3</button>
+    <button>4</button>
+  </div>
+  <div class="exp">Siz 3 dediniz. 2024'te en iyi modeller ısrarla <b>2</b> diyordu. Çünkü model harfleri görmüyor: <span class="tok"><span>st</span><span>raw</span><span>berry</span></span> Model üç parça görüyor; kelimede kaç r olduğu hiçbir yerde yazmıyor.</div>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Model harfleri değil, numaraları görür</h2>
+  <div class="flow">
+    <div><b>Metin</b>strawberry</div>
+    <div><b>Tokenlar</b>st · raw · berry</div>
+    <div><b>Numaralar</b>Her tokenın bir numarası var: 3 sayı</div>
+    <div><b>Sayı listeleri</b>Her numara, binlerce sayılık bir listeye çevrilir</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Harf saymak, tersten yazmak, kafiye bulmak: token sınırlarını aşan işler model için şaşırtıcı derecede zordur.</p>
+  <p class="s">Güncel modeller bu soruyu çoğunlukla doğru cevaplıyor: ya “düşünerek” harfleri tek tek yazıyor ya da kod çalıştırıyor.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>Harfleri ayrı ayrı yazarsak ne olur?</h2>
+  <div class="cols w46 mid">
+    <div>
+      <p class="disc-q"><code>strawberry</code> 3 token. Aynı kelimeyi <code>s t r a w b e r r y</code> diye, harflerin arasına boşluk koyarak yazarsak kaç token olur? Bu, harf saymayı neden kolaylaştırır?</p>
+      <div class="views fragment"><b>10 token:</b> her harf ayrı bir kutu. Üç <i>r</i> artık modelin önünde ayrı ayrı duruyor. Düşünen modeller harf saymadan önce kelimeyi tam olarak böyle yazıyor.</div>
+    </div>
+    <figure><video style="max-height:380px" src="assets/img/u1/demo/tiktokenizer-strawberry.mp4" poster="assets/img/u1/demo/tiktokenizer-strawberry-poster0.jpg" controls muted loop playsinline preload="none" aria-label="Tiktokenizer: strawberry yazılınca 3 token (st, raw, berry); alt satıra harfler boşluklu yazılınca her harf ayrı renkte, toplam 14 token"></video></figure>
+  </div>
+  <p class="src">Tiktokenizer, <code>o200k_base</code>: <a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a> · kayıt: 11 Ekim 2026 · videodaki toplam 14 = 3 + satır sonu + 10</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>3 dakikada: yapay zekâ neden “strawberry” yazamıyor?</h2>
+  <div class="yt" data-id="4IL-7HeoF7k"></div>
+  <p class="src">TechCrunch, <a href="https://www.youtube.com/watch?v=4IL-7HeoF7k">“AI can't spell strawberry. Here's why”</a></p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Sayılar da parçalanır</h2>
+  <p><span class="tok"><span>123</span><span>456</span><span>7</span><span> *</span><span> </span><span>765</span><span>432</span><span>1</span></span></p>
+  <p style="margin-top:.8em">Model <code>1234567</code> sayısını tek bir sayı olarak görmez; üç ayrı parça görür.</p>
+  <p class="lead">Büyük sayılarla çarpma neden zor? 4. bölümde bu resme geri döneceğiz.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Token aynı zamanda para birimidir</h2>
+  <p class="s">1 milyon token başına API fiyatı (ABD doları)</p>
+  <div class="tscroll"><table>
+    <tr><th>Model</th><th class="n">Girdi</th><th class="n">Çıktı</th></tr>
+    <tr><td>Claude Fable 5.1 · GPT-6 Astra</td><td class="n">10,00</td><td class="n">50,00</td></tr>
+    <tr><td>Claude Opus 5.5</td><td class="n">4,00</td><td class="n">20,00</td></tr>
+    <tr><td>GPT-6.1 Sol · Claude Sonnet 5.5</td><td class="n">2,00</td><td class="n">10,00</td></tr>
+    <tr><td>GPT-6 Luna</td><td class="n">0,10</td><td class="n">0,50</td></tr>
+  </table></div>
+  <p class="lead" style="margin-top:.6em">Modelin yazdığı (çıktı) token, okuduğu (girdi) tokendan <b>5 kat</b> pahalı. En ucuz ile en pahalı arasında <b>100 kat</b> fark var.</p>
+  <p class="src">Kaynak: <a href="https://developers.openai.com/api/docs/models">OpenAI</a> ve <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> fiyat sayfaları, Ekim 2026.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Token üç şeyi belirler</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Maliyet</h3><p class="s">Fatura token başına kesilir. Türkçe yazınca fatura büyür.</p></div>
+    <div class="card"><h3>Hız</h3><p class="s">Model tokenları tek tek üretir. Hız “saniyede token” ile ölçülür.</p></div>
+    <div class="card"><h3>Kapasite</h3><p class="s">Modelin bir seferde görebildiği metin token ile sınırlıdır.</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Üçüncüsünün adı <em>bağlam penceresi</em>. 3. bölümün konusu.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Kendi adınız kaç token?</h2>
+  <ol>
+    <li><a href="https://tiktokenizer.vercel.app/">tiktokenizer.vercel.app</a> ya da <a href="https://huggingface.co/spaces/Xenova/the-tokenizer-playground">HF tokenizer playground</a> adresini açın</li>
+    <li>Adınızı ve soyadınızı yazın</li>
+    <li>Aynı cümleyi Türkçe ve İngilizce yazıp token sayılarını karşılaştırın</li>
+    <li>Bir emoji, bir sayı ve bir kod satırı deneyin</li>
+  </ol>
+  <p class="s">İçinde ç, ğ, ı, ö, ş, ü olan adlar genellikle daha çok tokena bölünür.</p>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>Öğrenmek için sorun</h2>
+  <p class="s">Bu konuları yapay zekâyla birlikte öğrenmek için örnek istekler (14. sunum, “Yapay zekâyla öğrenmek”):</p>
+  <div class="cols c3">
+    <div class="card"><h3>🗂️ Ben sınıflayayım</h3><p class="s">“Yapay zekâ, makine öğrenmesi, derin öğrenme ve LLM'i iç içe kutularla açıkla. Sonra 6 örnek ver; hangisinin hangi kutuya girdiğini ben söyleyeyim.”</p></div>
+    <div class="card"><h3>🕰️ Ben sıralayayım</h3><p class="s">“2012, 2013, 2017 ve 2022'deki dönüm noktalarını karışık ver. Ben sıraya dizip her birinin neyi mümkün kıldığını yazayım.”</p></div>
+    <div class="card"><h3>🔢 Önce tahminim</h3><p class="s">“Bana 5 cümle ver. Her birinin kaç token olacağını önce ben tahmin edeyim, sonra Tiktokenizer'da kontrol edelim.”</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">03 · TOKEN</p>
+  <h2>1. bölümden akılda kalacaklar</h2>
+  <ul>
+    <li>LLM bir <em>tahmin makinesidir</em>: sıradaki tokenı tahmin eder</li>
+    <li>ChatGPT ürün, GPT model; ikisi aynı şey değil</li>
+    <li>Bugünkü sıçramayı üç şey mümkün kıldı: Transformer (2017), internet verisi ve ekran kartları</li>
+    <li>Model harf ya da kelime değil, <em>token</em> görür</li>
+    <li>Token; maliyetin, hızın ve kapasitenin ölçü birimidir</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Sırada: bu makine nasıl eğitiliyor ve içinde ne oluyor? → <a href="hut86e0dx5-sunum-2.html">2. bölüm</a></p>
+  <p class="decknav"><a href="index.html">Bütün sunumlar</a> · <a href="hut86e0dx5-sunum-2.html">2. sunum: Bir LLM nasıl üretilir, nasıl çalışır? →</a></p>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/deck.js?v=255d8e85"></script>
+</body>
+</html>

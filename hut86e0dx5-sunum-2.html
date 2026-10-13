@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Bir LLM nasıl üretilir, nasıl çalışır? — ÖYG213</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/deck.css?v=469e5187">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+<section class="t">
+  <p class="kicker">ÖYG213 · BÜYÜK DİL MODELLERİ · 2. BÖLÜM</p>
+  <h1>Bir LLM nasıl üretilir, nasıl çalışır?</h1>
+  <p>Önce bir modelin nasıl üretildiğine, sonra bir soruya nasıl cevap verdiğine bakıyoruz.</p>
+  <ul class="plan"><li>Sıfırdan model üretmek</li><li>Çıkarım (inference)</li><li>Temperature</li></ul>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+<section>
+  <h2>Geçen bölümden</h2>
+  <ul>
+    <li>LLM sıradaki <em>tokenı tahmin eder</em></li>
+    <li>İçinde milyarlarca ayar düğmesi (<em>parametre</em>) vardır</li>
+    <li>Metni harf ya da kelime değil, <em>token</em> olarak görür</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Bugünün iki sorusu: Bu düğmeleri kim, nasıl ayarlıyor? Ayarlandıktan sonra bir soruya cevap nasıl çıkıyor?</p>
+</section>
+
+<section class="t">
+  <div class="no">04</div>
+  <h1>Bir dil modeli sıfırdan nasıl üretilir?</h1>
+  <p>Çok yukarıdan, kuş bakışı.</p>
+</section>
+
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <span class="qmark">TAHMİN</span>
+  <h2>GPT-4'ü eğitmenin yalnızca bilgisayar faturası ne kadardı?</h2>
+  <div class="quiz g2" data-a="4">
+    <button>≈ 100 bin dolar</button>
+    <button>≈ 1 milyon dolar</button>
+    <button>≈ 10 milyon dolar</button>
+    <button>≈ 80 milyon dolar</button>
+  </div>
+  <div class="exp">Stanford AI Index tahmini: <b>78 milyon dolar</b>. Maaşlar, başarısız denemeler ve veri maliyeti buna dahil değil.</div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Eğitim faturası nasıl büyüdü?</h2>
+  <p class="s">Tek bir eğitim koşusunun tahmini hesaplama maliyeti (ABD doları)</p>
+  <div class="bars" style="--lw:11em"><div class="dim" style="--v:0.1" data-l="Transformer (2017)" data-v="930 $" title="Transformer (2017): 930 $"><i></i></div><div class="dim" style="--v:0.1" data-l="RoBERTa Large (2019)" data-v="160 bin $" title="RoBERTa Large (2019): 160 bin $"><i></i></div><div style="--v:2.3" data-l="GPT-3 (2020)" data-v="4,3 milyon $" title="GPT-3 (2020): 4,3 milyon $"><i></i></div><div style="--v:41" data-l="GPT-4 (2023)" data-v="78 milyon $" title="GPT-4 (2023): 78 milyon $"><i></i></div><div class="hl" style="--v:100" data-l="Gemini Ultra (2023)" data-v="191 milyon $" title="Gemini Ultra (2023): 191 milyon $"><i></i></div></div>
+  <p class="lead" style="margin-top:.8em">Altı yılda yaklaşık <b>200.000 kat</b>. Güncel modeller için milyar dolarlar konuşuluyor.</p>
+  <p class="src">Kaynak: Stanford HAI, <a href="https://aiindex.stanford.edu/report/">AI Index Report 2024</a>, <a href="https://epoch.ai/">Epoch AI tahminleri</a>.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Üretim hattı: beş istasyon</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Veri</b>İnternetten metin topla</div>
+    <div><span class="n">2</span><b>Token</b>Metni parçalara böl</div>
+    <div><span class="n">3</span><b>Ön eğitim</b>Sıradaki tokenı tahmin ettir</div>
+    <div><span class="n">4</span><b>İnce ayar</b>Asistan gibi davranmayı öğret</div>
+    <div><span class="n">5</span><b>Hizalama</b>İyi cevabı ödüllendir</div>
+  </div>
+  <p class="s" style="margin-top:1em">Ardından: değerlendirme, güvenlik testleri, yayın. Paranın ve zamanın çoğu 3. istasyonda harcanır.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>1 · Veri: internetin büyük kısmını indir</h2>
+  <div class="cols w46 mid">
+    <figure><img src="assets/img/cs224g-11.png" alt="Ön eğitim verisi kaynakları tablosu: CommonCrawl %67, C4 %15, GitHub %4,5, Wikipedia %4,5, kitaplar %4,5, ArXiv %2,5, StackExchange %2"><figcaption>Stanford CS224G 2026 · Llama'nın eğitim verisi dağılımı</figcaption></figure>
+    <div>
+      <ul>
+        <li>Web sayfaları (Common Crawl)</li>
+        <li>Wikipedia, kitaplar, makaleler</li>
+        <li>GitHub'daki açık kodlar</li>
+        <li>Forumlar: Reddit, Stack Overflow</li>
+      </ul>
+      <p class="s">Sonra temizlik: tekrarlar, spam, bozuk sayfalar ayıklanır.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Ne kadar metin?</h2>
+  <div class="cols c3">
+    <div class="card"><p class="stat sm">≈ 10 TB</p><p class="s">Llama 2 (2023) için kullanılan metin</p></div>
+    <div class="card"><p class="stat sm">6.000</p><p class="s">GPU, 12 gün boyunca kesintisiz</p></div>
+    <div class="card"><p class="stat sm">≈ 2 milyon $</p><p class="s">O dönem “orta boy” sayılan bir model</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Bir insan günde 8 saat okusa bu kadar metni bitirmesi on binlerce yıl sürerdi.</p>
+  <p class="src">Kaynak: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=zjkBMFhNj_g">“Intro to Large Language Models”</a> (2023).</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <span class="qmark">TARTIŞMA</span>
+  <h2>Bu metinleri yazanlara soruldu mu?</h2>
+  <div class="cols">
+    <div class="card"><h3>Şirketlerin savunması</h3><p class="s">“Model metni kopyalamıyor, ondan öğreniyor. İnsan da okuyarak öğrenir. Bu adil kullanımdır.”</p></div>
+    <div class="card"><h3>Yazarların itirazı</h3><p class="s">“Emeğimiz izinsiz ve bedelsiz kullanıldı; üstelik bizimle rekabet eden bir ürün ortaya çıktı.”</p></div>
+  </div>
+  <p class="s" style="margin-top:1em">Temmuz 2026'da Anthropic, yazarlarla <b>1,5 milyar dolarlık</b> uzlaşmayı kesinleştirdi. Hukuk tarafına 6. bölümde döneceğiz.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>3 · Ön eğitim <span class="en">(pre-training)</span>: dünyanın en uzun boşluk doldurma sınavı</h2>
+  <p class="xl c" style="margin:.5em 0">“Kedi paspasın üstüne ___”</p>
+  <div class="flow">
+    <div><span class="n">a</span><b>Tahmin et</b>Model: “uçtu” (%3), “oturdu” (%1)…</div>
+    <div><span class="n">b</span><b>Karşılaştır</b>Gerçek metinde: “oturdu”</div>
+    <div><span class="n">c</span><b>Düzelt</b>Düğmeleri, “oturdu”nun olasılığı biraz artacak yönde çevir</div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Bunu trilyonlarca token için tekrarla.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Kimse kural yazmıyor</h2>
+  <p>Sıradaki tokenı iyi tahmin edebilmek için modelin şunları kendiliğinden öğrenmesi gerekir:</p>
+  <div class="cols c3">
+    <div class="card"><h3>Dilbilgisi</h3><p class="s">“Kediler … ” ardından çoğul fiil gelir.</p></div>
+    <div class="card"><h3>Olgular</h3><p class="s">“Türkiye'nin başkenti …” ardından Ankara gelir.</p></div>
+    <div class="card"><h3>Akıl yürütme</h3><p class="s">“Katil, yani …” cümlesini tamamlamak için romanı anlamak gerekir.</p></div>
+  </div>
+  <p class="s" style="margin-top:1em">Bu yüzden “yalnızca sıradaki kelimeyi tahmin ediyor” cümlesi doğrudur ama küçümseyicidir.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Ön eğitimden çıkan şey: ham model <span class="en">(base model)</span></h2>
+  <div class="cols mid">
+    <div class="chat" data-title="Ham model (base model)">
+      <p class="u">Ay'a inişi 6 yaşındaki bir çocuğa anlat.</p>
+      <p class="a">Yerçekimi teorisini 6 yaşındaki bir çocuğa anlat.<br>Görelilik teorisini 6 yaşındaki bir çocuğa birkaç cümleyle anlat.<br>Büyük Patlama'yı 6 yaşındaki bir çocuğa anlat.</p>
+    </div>
+    <div>
+      <p>Cevap vermiyor; <em>devam ettiriyor</em>.</p>
+      <p class="s">İnternette böyle bir cümlenin ardından çoğunlukla benzer sorular geliyor (bir ödev listesi gibi). Ham model soruyu “soru” olarak görmez.</p>
+    </div>
+  </div>
+  <p class="src">Örnek: <a href="https://arxiv.org/abs/2203.02155">Ouyang ve ark., 2022 (InstructGPT)</a> · <a href="https://web.stanford.edu/class/cs224g/schedule.html">Stanford CS224G 2026, 3. ders</a>.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>4 · İnce ayar <span class="en">(fine-tuning)</span>: belge tamamlayıcıdan asistana</h2>
+  <div class="cols mid">
+    <div>
+      <p>İnsanlar on binlerce örnek sohbet yazar:</p>
+      <ul>
+        <li>Soru → ideal cevap</li>
+        <li>Zararlı istek → kibar ret</li>
+        <li>Belirsiz soru → netleştirici soru</li>
+      </ul>
+      <p class="s">Model aynı yöntemle (sıradaki tokenı tahmin et) bu sefer bu sohbetler üzerinde kısa süre eğitilir.</p>
+    </div>
+    <div class="chat" data-title="İnce ayardan sonra">
+      <p class="u">Ay'a inişi 6 yaşındaki bir çocuğa anlat.</p>
+      <p class="a">Çok büyük bir roket, içinde astronotlarla Dünya'dan havalandı ve Ay'a gitti. Astronotlar Ay'da yürüdüler, taş topladılar ve sağ salim eve döndüler.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Ders kitabı benzetmesi</h2>
+  <div class="tscroll"><table>
+    <tr><th>Ders kitabında</th><th>Model eğitiminde</th><th>Ne kazandırır?</th></tr>
+    <tr><td>Konu anlatımı</td><td><b>Ön eğitim</b></td><td>Genel bilgi</td></tr>
+    <tr><td>Çözümlü örnekler</td><td><b>İnce ayar</b> (insan yazımı örnekler)</td><td>Uzmanı taklit etme</td></tr>
+    <tr><td>Bölüm sonu alıştırmaları</td><td><b>Pekiştirmeli öğrenme</b> (dene, puan al)</td><td>Kendi yolunu bulma</td></tr>
+  </table></div>
+  <p class="src">Benzetme: Andrej Karpathy, <a href="https://www.youtube.com/watch?v=7xTGNNLPyMI">“Deep Dive into LLMs like ChatGPT”</a> (2025).</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>5 · Hizalama <span class="en">(alignment)</span>: iyi cevabı ödüllendir</h2>
+  <figure class="short"><img src="assets/img/rlhf-instructgpt.png" alt="RLHF'in üç adımı: gösterim verisiyle denetimli eğitim, karşılaştırma verisiyle ödül modeli eğitimi, ödül modeline göre politika optimizasyonu"></figure>
+  <p class="s">İnsanlar modelin iki cevabından iyisini seçer. Bu tercihlerden bir “hakem model” eğitilir; asıl model, hakemin beğendiği türden cevaplar verecek biçimde ayarlanır. Adı: <em>RLHF</em>.</p>
+  <p class="src">Görsel: Ouyang ve ark., 2022, <a href="https://arxiv.org/abs/2203.02155">arxiv.org/abs/2203.02155</a>, Şekil 2 · Ayrıntı 5. bölümde.</p>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Aşamaları yan yana koyalım</h2>
+  <div class="tscroll"><table>
+    <tr><th></th><th>Ön eğitim</th><th>İnce ayar</th><th>Hizalama</th></tr>
+    <tr><td>Veri</td><td>İnternet: trilyonlarca token</td><td>On binlerce örnek sohbet</td><td>İnsan tercihleri</td></tr>
+    <tr><td>Süre</td><td>Aylar</td><td>Saatler–günler</td><td>Günler–haftalar</td></tr>
+    <tr><td>Maliyet</td><td>Milyonlar–milyarlar $</td><td>Çok daha düşük</td><td>İnsan emeği pahalı</td></tr>
+    <tr><td>Sonuç</td><td>Belge tamamlayıcı</td><td>Asistan</td><td>Yardımsever, güvenli asistan</td></tr>
+  </table></div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <span class="qmark">SORU</span>
+  <h2>Model, eğitimi bittikten sonra sizinle konuşurken öğrenmeye devam eder mi?</h2>
+  <div class="quiz" data-a="2">
+    <button>Evet, her sohbetten bir şey öğrenir</button>
+    <button>Hayır, parametreler dondurulmuştur</button>
+    <button>Yalnızca ücretli sürümde öğrenir</button>
+  </div>
+  <div class="exp"><b>Parametreler donuktur.</b> Sohbet sırasında hiçbir düğme çevrilmez. “Beni hatırlıyor” hissi başka bir mekanizmadan gelir: uygulama, hakkınızda tuttuğu kısa notları her sohbetin başına ekler. 3. bölümde açacağız.</div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Bunu kimler yapabiliyor?</h2>
+  <div class="cols mid">
+    <div>
+      <p>Amiral gemisi model eğitmek için gerekenler:</p>
+      <ul>
+        <li>On binlerce üst düzey GPU</li>
+        <li>Bir şehir kadar elektrik</li>
+        <li>Milyarlarca dolar sermaye</li>
+        <li>Dünyada sayılı uzman</li>
+      </ul>
+    </div>
+    <div class="card hl"><h3>Sonuç: merkezileşme</h3><p class="s">Bunu yapabilen şirket sayısı iki elin parmaklarını geçmiyor ve neredeyse tamamı ABD ile Çin'de. Herkesin indirebildiği açık modeller bu durumu bir ölçüde dengeliyor; 5. bölümde göreceğiz.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">04 · MODEL ÜRETİMİ</p>
+  <h2>Meraklısına: 100 dolara kendi ChatGPT'niz</h2>
+  <div class="cols mid">
+    <div>
+      <p>Karpathy'nin <b>nanochat</b> projesi tüm hattı (token, ön eğitim, ince ayar, sohbet arayüzü) birkaç bin satırda gösteriyor.</p>
+      <ul>
+        <li>Kiralık 8 GPU'da yaklaşık 4 saat</li>
+        <li>Sonuç: çocuk seviyesinde konuşan küçük bir model</li>
+      </ul>
+      <p class="s"><a href="https://github.com/karpathy/nanochat">github.com/karpathy/nanochat</a></p>
+    </div>
+    <div class="yt" data-id="kCc8FmEb1nY"></div>
+  </div>
+  <p class="src">Video: Karpathy, <a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">“Let's build GPT: from scratch, in code, spelled out”</a> — ileri seviye, Python bilgisi gerektirir.</p>
+</section>
+
+<section class="t">
+  <div class="no">05</div>
+  <h1>LLM nasıl çalışır?</h1>
+  <p>Enter'a bastığınız andan cevabın son harfine kadar.</p>
+</section>
+
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <span class="qmark">SORU</span>
+  <h2>ChatGPT'de cevap neden kelime kelime akıyor?</h2>
+  <div class="quiz" data-a="3">
+    <button>Daha havalı görünsün diye yapılmış bir animasyon</button>
+    <button>İnternet bağlantısı yavaş olduğu için</button>
+    <button>Model cevabı gerçekten parça parça üretiyor</button>
+  </div>
+  <div class="exp">Model cevabın tamamını bir anda bilmiyor. Her seferinde <b>yalnızca bir token</b> üretiyor ve siz bunu canlı izliyorsunuz.</div>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Tek bir döngü</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Oku</b>Şimdiye kadarki tüm tokenlar</div>
+    <div><span class="n">2</span><b>Hesapla</b>Her olası token için olasılık</div>
+    <div><span class="n">3</span><b>Seç</b>Olasılıklara göre birini seç (çekiliş gibi)</div>
+    <div><span class="n">4</span><b>Ekle</b>Seçileni metnin sonuna yaz</div>
+  </div>
+  <p class="xl c" style="margin-top:.7em">↻ Bitiş tokenı gelene kadar tekrarla</p>
+  <p class="s c">Buna <em>özbağlanımlı</em> (autoregressive) üretim denir.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Döngü, hareketli</h2>
+  <figure><img src="assets/img/jay-gpt2-autoregression.gif" alt="Animasyon: GPT-2 her adımda bir kelime üretiyor; üretilen kelime girdinin sonuna eklenip tekrar modele veriliyor"></figure>
+  <p class="s c">Üretilen her token girdinin sonuna eklenir; hepsi yeniden modele verilir.</p>
+  <p class="src">Animasyon: Jay Alammar, <a href="https://jalammar.github.io/illustrated-gpt2/">The Illustrated GPT-2</a></p>
+</section>
+
+<section data-auto-animate><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Adım adım izleyelim</h2>
+  <p class="tok"><span>Türkiye</span><span>'nin</span><span> baş</span><span>k</span><span>enti</span></p>
+  <div class="probs" style="max-width:560px;margin-top:1em"><div class="hl" style="--v:88" data-l="Ankara" data-v="%88" title="Ankara: %88"><i></i></div><div style="--v:6" data-l="neresidir" data-v="%6" title="neresidir: %6"><i></i></div><div style="--v:3" data-l="İstanbul" data-v="%3" title="İstanbul: %3"><i></i></div></div>
+</section>
+<section data-auto-animate><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Adım adım izleyelim</h2>
+  <p class="tok"><span>Türkiye</span><span>'nin</span><span> baş</span><span>k</span><span>enti</span><span> Ankara</span></p>
+  <div class="probs" style="max-width:560px;margin-top:1em"><div class="hl" style="--v:71" data-l="&#x27;dır" data-v="%71" title="&#x27;dır: %71"><i></i></div><div style="--v:14" data-l="." data-v="%14" title=".: %14"><i></i></div><div style="--v:9" data-l="şehridir" data-v="%9" title="şehridir: %9"><i></i></div></div>
+</section>
+<section data-auto-animate><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Adım adım izleyelim</h2>
+  <p class="tok"><span>Türkiye</span><span>'nin</span><span> baş</span><span>k</span><span>enti</span><span> Ankara</span><span>'dır</span></p>
+  <div class="probs" style="max-width:560px;margin-top:1em"><div class="hl" style="--v:93" data-l="." data-v="%93" title=".: %93"><i></i></div><div style="--v:4" data-l="ve" data-v="%4" title="ve: %4"><i></i></div><div style="--v:1" data-l="," data-v="%1" title=",: %1"><i></i></div></div>
+  <p class="s" style="margin-top:.8em">Her adımda model <b>bütün</b> metni baştan okur. Olasılıklar temsilidir.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Kutunun içi: üç aşama</h2>
+  <div class="flow">
+    <div><span class="n">1</span><b>Embedding</b>Her token bir sayı listesine çevrilir</div>
+    <div><span class="n">2</span><b>Transformer katmanları</b>Üst üste onlarca katman; her birinde tokenlar birbirinden bilgi alır</div>
+    <div><span class="n">3</span><b>Çıktı</b>Sözlükteki her token için olasılık</div>
+  </div>
+  <p class="lead" style="margin-top:1em">Detayları bilmek zorunda değilsiniz. Bilmeniz gereken: içeride bir veritabanı sorgusu yok, yalnızca çok sayıda çarpma ve toplama var.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <span class="qmark">SİZ ÇÖZÜN</span>
+  <h2>“yüz” kelimesi ne demek?</h2>
+  <div class="cols c3">
+    <div class="card"><p>Cebimde <em>yüz</em> lira var.</p><p class="fragment s">sayı</p></div>
+    <div class="card"><p>Sabah <em>yüz</em>ünü yıka.</p><p class="fragment s">surat</p></div>
+    <div class="card"><p>Denizde biraz <em>yüz</em>.</p><p class="fragment s">fiil</p></div>
+  </div>
+  <p class="fragment lead" style="margin-top:1em">Anlamı kelimenin kendisinden değil, <b>komşularından</b> çıkardınız. Modelin de aynısını yapması gerekir.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Dikkat <span class="en">(attention)</span>: her token komşularına bakar</h2>
+  <div class="cols w64 mid">
+    <figure><img src="assets/img/dikkat-ornek.png" alt="Bir cümledeki kelimeler arasında dikkat ağırlıklarını gösteren çizgiler; bazı kelimeler belirli kelimelere güçlü bağlı"><figcaption>Vaswani ve ark., 2017 · bir dikkat başlığının görselleştirmesi</figcaption></figure>
+    <div>
+      <ul>
+        <li>Her token diğer tokenlara “bana ne kadar lazımsın?” diye sorar</li>
+        <li>Önemli olanlardan bilgi alır</li>
+        <li>“yüz” tokenı “lira”yı görünce sayı anlamına kayar</li>
+      </ul>
+      <p class="s">Transformer'ın 2017'deki yeniliği buydu.</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <span class="qmark">SİZ ÇÖZÜN</span>
+  <h2>“it” (o) kimi kastediyor?</h2>
+  <div class="cols mid">
+    <figure><img style="max-height:440px" src="assets/img/jay-self-attention.png" alt="İngilizce cümlede 'it' kelimesinden diğer kelimelere giden turuncu çizgiler; en koyuları 'The animal' kelimelerine gidiyor"></figure>
+    <div>
+      <p class="s">The animal didn't cross the street because <b>it</b> was too tired.</p>
+      <p class="s">Hayvan caddeyi geçmedi çünkü <b>o</b> çok yorgundu.</p>
+      <p class="fragment">Çizgilerin koyuluğu dikkatin nereye gittiğini gösteriyor: model “it” için en çok <em>The animal</em>'a bakıyor.</p>
+    </div>
+  </div>
+  <p class="src">Görsel: Jay Alammar, <a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Kendiniz kurcalayın: Transformer Explainer</h2>
+  <figure><img src="assets/img/ss-transformer-explainer.png" alt="Transformer Explainer arayüzü: embedding, dikkat, MLP ve olasılık sütunları; üstte temperature kaydırıcısı"></figure>
+  <p class="src">Tarayıcıda çalışan gerçek bir GPT-2: <a href="https://poloclub.github.io/transformer-explainer/">poloclub.github.io/transformer-explainer</a> · Georgia Tech Polo Club</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Üç boyutlu tur: LLM Visualization</h2>
+  <figure><img src="assets/img/ss-bbycroft.png" alt="bbycroft.net LLM görselleştirmesi: nano-gpt modelinin katmanları üç boyutlu bloklar hâlinde"></figure>
+  <p class="src">Her çarpma işlemini adım adım gösterir: <a href="https://bbycroft.net/llm">bbycroft.net/llm</a> · Brendan Bycroft</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>GPT-3, bu minik modelden kaç kat büyük?</h2>
+  <p class="s">Videodaki <b>nano-gpt</b> 85.584 parametrelik bir GPT; tek işi altı harfi alfabe sırasına dizmek.</p>
+  <div class="cols mid">
+    <div>
+      <figure><video style="max-height:340px" src="assets/img/u1/demo/bbycroft-llm.mp4" poster="assets/img/u1/demo/bbycroft-llm-poster.jpg" controls muted loop playsinline preload="none" aria-label="LLM Visualization: C B A B B C harfleri numaralara ve embedding sütunlarına dönüşüyor; sonra GPT-2 (small) ve GPT-3 düğmeleriyle aynı yapının büyük sürümleri açılıyor"></video></figure>
+      <p class="src">LLM Visualization, <a href="https://bbycroft.net/llm">bbycroft.net/llm</a> · Brendan Bycroft · kayıt: 11 Ekim 2026</p>
+    </div>
+    <div>
+      <div class="quiz g2" data-a="3">
+        <button>100 kat</button>
+        <button>10 bin kat</button>
+        <button>2 milyon kat</button>
+      </div>
+      <div class="exp">GPT-3: 175 milyar ÷ 85 bin ≈ <b>2 milyon kat</b>. Aradaki GPT-2 (small) bile 124 milyon parametre. Yapı aynı; yalnızca katman ve sayı adedi büyüyor.</div>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Her token için aynı miktarda emek</h2>
+  <div class="cols mid">
+    <div>
+      <p>Model zor bir soruda durup düşünemez. Her token için ağdan <b>bir kez</b> geçilir ve sonuç yazılır.</p>
+      <p class="s">Bu, bizim 2 + 2'ye düşünmeden cevap vermemize benzer.</p>
+    </div>
+    <div class="card hl"><h3>Peki zor sorular?</h3><p class="s">Modele “önce karalama yap” dersek, karaladığı tokenlar sonraki tokenlar için girdi olur. <b>Düşünen modeller</b> tam olarak bunu yapar; 4. bölümde göreceğiz.</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Model hiçbir şey hatırlamaz: durumsuz <span class="en">(stateless)</span></h2>
+  <div class="cols mid">
+    <div class="chat" data-title="Sizin gördüğünüz">
+      <p class="u">Adım Elif.</p>
+      <p class="a">Memnun oldum Elif!</p>
+      <p class="u">Adım neydi?</p>
+      <p class="a">Elif.</p>
+    </div>
+    <div class="prompt" data-l="MODELİN 2. SORUDA GÖRDÜĞÜ"><i>[sistem]</i> Yardımsever bir asistansın.
+<i>[kullanıcı]</i> Adım Elif.
+<i>[asistan]</i> Memnun oldum Elif!
+<i>[kullanıcı]</i> Adım neydi?
+<i>[asistan]</i> <mark>▌</mark></div>
+  </div>
+  <p class="lead" style="margin-top:.8em">Her mesajınızda uygulama <b>tüm sohbeti</b> baştan gönderir. Model her seferinde sıfırdan okur.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>Adımızı söyledik; yeni bir komutta hatırlar mı?</h2>
+  <div class="cast" style="max-width:780px;margin:.3em auto 0" data-src="assets/img/u1/demo/ollama-durumsuz.cast" data-cols="104" data-rows="10" data-poster="npt:0:20"></div>
+  <div class="views fragment"><b>Bilmiyor:</b> “Adınız ‘Ben’.” Her komut ayrı, sıfırdan bir istek; model ilkini hiç görmedi ve bir ad uydurdu. Sohbet uygulaması bunu her mesajda bütün geçmişi yeniden göndererek çözer.</div>
+  <p class="src">gemma3:4b, Ollama 0.13.5, yerel bilgisayar · terminal kaydı: Ekim 2026</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Sizin görmediğiniz metin: sistem promptu <span class="en">(system prompt)</span></h2>
+  <div class="prompt" data-l="SOHBETİN GÖRÜNMEYEN İLK SATIRLARI (ÖRNEK)">Sen ChatGPT'sin, OpenAI tarafından eğitilmiş bir dil modelisin.
+Bugünün tarihi: <b>5 Ekim 2026</b>
+Bilgi kesim tarihin: ...
+Kullanıcı Türkçe yazarsa Türkçe cevap ver.
+Web araması aracın var; güncel konularda kullan.
+Şu konularda yardım etme: ...</div>
+  <p class="s" style="margin-top:.8em">Model bugünün tarihini “bilmez”; ona söylenir. Aynı model, farklı sistem promptuyla bambaşka bir karaktere bürünür.</p>
+  <p class="src">Anthropic, Claude'un sistem promptlarını yayımlıyor: <a href="https://platform.claude.com/docs/en/release-notes/system-prompts">platform.claude.com/docs/en/release-notes/system-prompts</a></p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Eğitim <span class="en">(training)</span> ve çıkarım <span class="en">(inference)</span></h2>
+  <div class="tscroll"><table>
+    <tr><th></th><th>Eğitim (training)</th><th>Çıkarım (inference)</th></tr>
+    <tr><td>Ne olur?</td><td>Parametreler değişir</td><td>Parametreler sabittir, cevap üretilir</td></tr>
+    <tr><td>Ne zaman?</td><td>Model yayımlanmadan önce, bir kez</td><td>Her mesajınızda</td></tr>
+    <tr><td>Süre</td><td>Aylar</td><td>Saniyeler</td></tr>
+    <tr><td>Kim öder?</td><td>Modeli üreten şirket</td><td>Kullanan herkes (token başına)</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Donanım ve maliyet konuşurken bu ayrım çok işe yarayacak.</p>
+</section>
+
+<section><p class="kicker">05 · ÇIKARIM (İNFERENCE)</p>
+  <h2>Perde arkası, Karpathy'nin anlatımıyla</h2>
+  <div class="yt" data-id="EWvNQjAaOHw" data-t="174"></div>
+  <p class="src">Andrej Karpathy, “How I use LLMs” (2025), 02:54 – “ChatGPT interaction under the hood” · <a href="https://www.youtube.com/watch?v=EWvNQjAaOHw&t=174s">youtube.com/watch?v=EWvNQjAaOHw</a></p>
+</section>
+
+<section class="t">
+  <div class="no">06</div>
+  <h1>Temperature</h1>
+  <p>Aynı soruya neden her seferinde farklı cevap gelir?</p>
+</section>
+
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <span class="qmark">SORU</span>
+  <h2>Aynı soruyu, aynı modele iki kez sorarsanız…</h2>
+  <div class="quiz" data-a="2">
+    <button>Harfi harfine aynı cevabı alırsınız</button>
+    <button>Büyük ihtimalle farklı cevaplar alırsınız</button>
+    <button>İkincisinde hata verir</button>
+  </div>
+  <div class="exp">Hesap makinesi <b>deterministiktir</b>: 2 + 2 her zaman 4. LLM öyle değildir: sıradaki tokenı seçerken çekiliş yapar.</div>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <span class="qmark">GERÇEK DENEME</span>
+  <h2>Aynı soru, aynı model, üç cevap</h2>
+  <div class="cast" style="max-width:780px;margin:.3em auto 0" data-src="assets/img/u1/demo/ollama-kedi.cast" data-cols="104" data-rows="10" data-poster="npt:0:8"></div>
+  <div class="views fragment"><b>Soru harfi harfine aynı, cevaplar farklı:</b> Minnoş, Pus, Pısmı · Miya, Luna, Jasper · Misket, Pırıltı, Minno. Bu modelin varsayılan ayarı temperature 1.</div>
+  <p class="src">gemma3:4b, Ollama 0.13.5, yerel bilgisayar · terminal kaydı: Ekim 2026</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Örnekleme <span class="en">(sampling)</span>: en olası token şart değil</h2>
+  <p class="xl c" style="margin:.4em 0">“Bugün hava çok ___”</p>
+  <div class="probs" style="max-width:600px;margin:0 auto"><div class="hl" style="--v:34" data-l="güzel" data-v="%34" title="güzel: %34"><i></i></div><div style="--v:21" data-l="sıcak" data-v="%21" title="sıcak: %21"><i></i></div><div style="--v:17" data-l="soğuk" data-v="%17" title="soğuk: %17"><i></i></div><div style="--v:9" data-l="kötü" data-v="%9" title="kötü: %9"><i></i></div><div style="--v:4" data-l="rüzgârlı" data-v="%4" title="rüzgârlı: %4"><i></i></div></div>
+  <p class="s c" style="margin-top:.8em">100 kez sorarsanız yaklaşık 34'ünde “güzel”, 21'inde “sıcak” gelir. Buna <em>örnekleme</em> (sampling) denir.</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Temperature: çekilişin ne kadar cesur olacağı</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Düşük · 0,2</h3>
+      <div class="probs"><div class="hl" style="--v:92" data-l="güzel" data-v="%92" title="güzel: %92"><i></i></div><div style="--v:6" data-l="sıcak" data-v="%6" title="sıcak: %6"><i></i></div><div style="--v:2" data-l="soğuk" data-v="%2" title="soğuk: %2"><i></i></div></div><p class="s">Hep aynı, güvenli, sıkıcı</p></div>
+    <div class="card"><h3>Orta · 1,0</h3>
+      <div class="probs"><div class="hl" style="--v:34" data-l="güzel" data-v="%34" title="güzel: %34"><i></i></div><div style="--v:21" data-l="sıcak" data-v="%21" title="sıcak: %21"><i></i></div><div style="--v:17" data-l="soğuk" data-v="%17" title="soğuk: %17"><i></i></div></div><p class="s">Modelin öğrendiği dağılım</p></div>
+    <div class="card"><h3>Yüksek · 1,8</h3>
+      <div class="probs"><div class="hl" style="--v:19" data-l="güzel" data-v="%19" title="güzel: %19"><i></i></div><div style="--v:16" data-l="sıcak" data-v="%16" title="sıcak: %16"><i></i></div><div style="--v:15" data-l="soğuk" data-v="%15" title="soğuk: %15"><i></i></div></div><p class="s">Şaşırtıcı, bazen saçma</p></div>
+  </div>
+  <p class="s" style="margin-top:.6em">Değerler temsilidir. Düşük temperature en olası tokenı öne çıkarır; yüksek temperature olasılıkları birbirine yaklaştırır.</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <span class="qmark">TAHMİN EDİN</span>
+  <h2>Temperature 0,8'den 0,2'ye inince ne olur?</h2>
+  <p class="s">GPT-2'ye <i>“Data visualization empowers users to …”</i> veriliyor. Temperature 0,8'de <b>visualize</b> %54,67 olasılıkla önde.</p>
+  <div class="cols w46 mid">
+    <div>
+      <div class="quiz" data-a="2">
+        <button>Olasılıklar değişmez</button>
+        <button>“visualize” %95'i geçer</button>
+        <button>Beş kelime eşitlenir</button>
+      </div>
+      <div class="exp">0,2'de <b>visualize %97,66</b>. Kaydırıcı 10'a çıkınca ilk beş kelime %18–22 arasında eşitleniyor (videoda sağdaki çubuklar).</div>
+    </div>
+    <div>
+      <figure><video style="max-height:340px" src="assets/img/u1/demo/transformer-explainer-temperature.mp4" poster="assets/img/u1/demo/transformer-explainer-temperature-poster0.jpg" controls muted loop playsinline preload="none" aria-label="Transformer Explainer: temperature kaydırıcısı 0,2'ye indiriliyor, visualize çubuğu yüzde 97,66'ya uzuyor; sonra 10'a çıkarılıyor, ilk beş kelimenin çubukları eşitleniyor"></video></figure>
+      <p class="src">Transformer Explainer (GPT-2, tarayıcıda), <a href="https://poloclub.github.io/transformer-explainer/">poloclub.github.io/transformer-explainer</a> · kayıt: 11 Ekim 2026 · sitede yalnızca en olası 5 kelime çekilişe girer (top-k = 5)</p>
+    </div>
+  </div>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Hangi işte hangi ayar?</h2>
+  <div class="tscroll"><table>
+    <tr><th>İş</th><th>Temperature</th><th>Neden?</th></tr>
+    <tr><td>Kod yazma, veri çıkarma, sınıflandırma</td><td>Düşük (0 – 0,3)</td><td>Tutarlılık ve doğruluk gerekir</td></tr>
+    <tr><td>Genel sohbet, açıklama</td><td>Orta (0,7 – 1)</td><td>Doğal ama dağılmayan dil</td></tr>
+    <tr><td>İsim bulma, beyin fırtınası, şiir</td><td>Yüksek (1 – 1,5)</td><td>Çeşitlilik istenir</td></tr>
+  </table></div>
+  <p class="s" style="margin-top:.6em">Sohbet uygulamalarında bu ayarı göremezsiniz; şirket sizin yerinize seçer. API'de ve yerel modellerde siz belirlersiniz.</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Akrabaları: top-k ve top-p</h2>
+  <div class="cols">
+    <div class="card"><h3>top-k</h3><p class="s">Yalnızca en olası <b>k</b> token arasından seç. k = 1 ise her zaman birinciyi alır.</p></div>
+    <div class="card"><h3>top-p</h3><p class="s">En olasıdan başlayıp olasılıkları toplamı <b>p</b>'ye ulaşana kadarki tokenlar arasından seç. p = 0,9 yaygın bir değerdir.</p></div>
+  </div>
+  <p class="lead" style="margin-top:1em">Üçü de aynı soruya cevap verir: “Seçim yaparken ne kadar risk alalım?”</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <span class="qmark">TUZAK SORU</span>
+  <h2>Temperature 0 yaparsam her seferinde aynı cevabı alır mıyım?</h2>
+  <div class="quiz g2" data-a="2">
+    <button>Evet, kesinlikle</button>
+    <button>Çoğunlukla, ama garanti değil</button>
+  </div>
+  <div class="exp">Sunucudaki donanım farkları, paralel hesaplamadaki yuvarlama hataları ve şirketin modeli haber vermeden güncellemesi küçük sapmalara yol açabilir. Ayrıca bazı güncel düşünen modellerde temperature ayarı kullanıcıya kapalıdır.</div>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Yazılımcı için sonuçları</h2>
+  <div class="cols">
+    <div class="card bad"><h3>Alışık olduğumuz dünya</h3><p class="s">Aynı girdi → aynı çıktı.<br>Bir test yazarsınız; geçerse iş biter.</p></div>
+    <div class="card hl"><h3>LLM'li dünya</h3><p class="s">Aynı girdi → benzer ama farklı çıktılar.<br>Bugün çalışan prompt yarın farklı davranabilir.</p></div>
+  </div>
+  <ul style="margin-top:.8em">
+    <li>Beğenmediğiniz cevabı <b>yeniden ürettirin</b>; ikincisi daha iyi olabilir</li>
+    <li>Kritik işte tek cevaba güvenmeyin; birkaç kez deneyip karşılaştırın</li>
+    <li>LLM çıktısını her zaman kontrol eden bir adım koyun</li>
+  </ul>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <span class="qmark">SINIFTA DENEYİN</span>
+  <h2>Kaydırıcıyla oynayın</h2>
+  <ol>
+    <li><a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a>'ı açın</li>
+    <li>Temperature'ı en sola (0,2) getirip birkaç kez <b>Generate</b>'e basın</li>
+    <li>2 yapıp tekrar deneyin</li>
+    <li>Sağdaki olasılık çubuklarının nasıl değiştiğine bakın</li>
+  </ol>
+  <p class="s">Sonra kendi sohbet uygulamanızda aynı soruyu üç ayrı pencerede sorun: “Bir kedi için 5 isim öner.”</p>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>Öğrenmek için sorun</h2>
+  <p class="s">Bu konuları yapay zekâyla birlikte öğrenmek için örnek istekler (14. sunum, “Yapay zekâyla öğrenmek”):</p>
+  <div class="cols c3">
+    <div class="card"><h3>🧩 Ben sıralayayım</h3><p class="s">“Veri, tokenlara bölme, ön eğitim, ince ayar ve hizalama aşamalarını karışık ver. Ben sıraya dizip her aşamanın ne ürettiğini yazayım.”</p></div>
+    <div class="card"><h3>🔁 Döngüyü oynayalım</h3><p class="s">“‘Bugün hava çok’ cümlesini beş tur devam ettirelim. Her turda sıradaki tokenı önce ben tahmin edeyim, sonra seçeneklerini göster.”</p></div>
+    <div class="card"><h3>🌡️ Ayarı ben seçeyim</h3><p class="s">“6 iş say: kod, JSON'dan veri çıkarma, şiir, beyin fırtınası… Her biri için temperature'ı ben seçeyim, sen gerekçemi değerlendir.”</p></div>
+  </div>
+</section>
+
+<section><p class="kicker">06 · TEMPERATURE</p>
+  <h2>2. bölümden akılda kalacaklar</h2>
+  <ul>
+    <li>Üretim hattı: veri → token → <em>ön eğitim</em> → <em>ince ayar</em> → <em>hizalama</em></li>
+    <li>Ön eğitim pahalıdır ve yalnızca metni devam ettiren bir model üretir; onu asistana çeviren ince ayardır</li>
+    <li>Çıkarım bir döngüdür: oku, hesapla, seç, ekle</li>
+    <li>Model durumsuzdur: her mesajda tüm sohbet yeniden gönderilir</li>
+    <li>Cevap çekilişle seçilir; <em>temperature</em> bu çekilişin ayarıdır</li>
+  </ul>
+  <p class="lead" style="margin-top:.8em">Sırada: her mesajda bütün sohbetin yeniden gönderilmesi bize neye mal oluyor? → <a href="tdnebats9v-sunum-3.html">3. bölüm</a></p>
+  <p class="decknav"><a href="m2gr712ls2-sunum-1.html">← 1. sunum: LLM nedir, nereden geldi?</a> · <a href="index.html">Bütün sunumlar</a> · <a href="tdnebats9v-sunum-3.html">3. sunum: Bağlam, bellek ve halüsinasyon →</a></p>
+  <p class="author"><img src="assets/img/logo/github.svg" alt=""><b>Güvenç Usanmaz</b> · <a href="https://github.com/gusanmaz">github.com/gusanmaz</a></p>
+</section>
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/deck.js?v=255d8e85"></script>
+<link rel="stylesheet" href="assets/vendor/asciinema/asciinema-player.css">
+<script src="assets/vendor/asciinema/asciinema-player.min.js"></script>
+<script>
+document.querySelectorAll('.cast[data-src]').forEach(function (el) {
+  var o = el.dataset;
+  AsciinemaPlayer.create(o.src, el, {
+    cols: +o.cols || undefined, rows: +o.rows || undefined, fit: 'width', idleTimeLimit: 2,
+    poster: o.poster || 'npt:0:30', speed: +o.speed || 1, theme: 'asciinema', terminalFontFamily: "'JetBrains Mono', Consolas, monospace"
+  });
+});
+</script>
+</body>
+</html>
